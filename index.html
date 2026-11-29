@@ -455,17 +455,223 @@
         .lunar-meta { font-size: 15px; color: var(--text-secondary); margin-top: 4px; line-height: 20px; }
         .lunar-note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 12px; line-height: 1.5; }
 
-        /* 过年快捷跳转：两个按钮平分整行，高度按 44px 触摸标准单独定，不复用 .btn-section-reset（那个只有 29px，且被另外三张卡片共用） */
-        .lunar-quick { display: flex; gap: 10px; margin-top: 14px; }
-        .btn-lunar-quick {
-            flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px;
-            background-color: rgba(142, 142, 147, 0.15); color: var(--accent-color); border: none;
-            border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+        /* 节日与重要节点选择器入口 + 三个高频快捷跳转（除夕 / 春节 / 下一节气） */
+        .btn-festival-picker {
+            width: 100%; min-height: 44px; margin-top: 14px; padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background-color: rgba(var(--accent-rgb), 0.10); color: var(--accent-color);
+            border: none; border-radius: 14px; cursor: pointer; touch-action: manipulation;
             transition: background-color 0.2s, opacity 0.2s;
+        }
+        .btn-festival-picker:active { background-color: rgba(var(--accent-rgb), 0.18); }
+        .fp-left { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; flex: none; }
+        .fp-left svg { width: 17px; height: 17px; flex: none; display: block; }
+        .fp-right { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+        .fp-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fp-chevron { width: 15px; height: 15px; flex: none; display: block; color: var(--text-secondary); }
+
+        .lunar-quick { display: flex; gap: 8px; margin-top: 8px; }
+        .btn-lunar-quick {
+            flex: 1; min-width: 0; min-height: 44px; padding: 0 6px;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            background-color: rgba(142, 142, 147, 0.15); color: var(--accent-color); border: none;
+            border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap;
+            cursor: pointer; touch-action: manipulation; transition: background-color 0.2s, opacity 0.2s;
         }
         .btn-lunar-quick:active { background-color: rgba(142, 142, 147, 0.28); }
         .btn-lunar-quick:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-lunar-quick svg { width: 15px; height: 15px; flex: none; display: block; }
+        .btn-lunar-quick svg { width: 14px; height: 14px; flex: none; display: block; }
+
+        /* 农历结果卡里的节日/节气/调休标注：无匹配时 :empty 隐藏、占 0px */
+        .lunar-fest-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+        .lunar-fest-tags:empty { display: none; }
+        .lunar-fest-tag {
+            display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 8px;
+            font-size: 12px; font-weight: 600; line-height: 18px;
+            background: var(--result-tile); color: var(--text-main);
+        }
+        .lunar-fest-tag.is-legal { color: var(--accent-color); }
+        .lunar-fest-tag.is-workday { color: var(--danger-color); }
+        .lunar-fest-tag.is-myday { color: var(--accent-color); }
+        .lunar-fest-note { width: 100%; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+
+        /* ================= 节日与重要节点选择器弹窗 ================= */
+        .fest-sheet {
+            width: min(92vw, 420px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden;
+            background: var(--modal-bg); border-radius: 24px; border: 1px solid var(--dropdown-border);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+            transform: scale(0.95); transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .modal-overlay.show .fest-sheet { transform: scale(1); }
+        .fest-head { flex: none; padding: 14px 16px 10px; border-bottom: 1px solid var(--hairline); background: var(--modal-bg); }
+        .fest-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .fest-title { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; }
+        .fest-close {
+            position: relative; width: 32px; height: 32px; border: none; border-radius: 50%;
+            background: rgba(142, 142, 147, 0.16); color: var(--text-secondary);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation;
+        }
+        .fest-close::after { content: ""; position: absolute; inset: -6px; }
+        .fest-close:active { background: rgba(142, 142, 147, 0.28); }
+        .fest-close svg { width: 16px; height: 16px; display: block; }
+
+        .fest-year-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .fest-mode-seg { display: flex; background: var(--segment-bg); border-radius: 10px; padding: 3px; flex: none; }
+        .fest-mode-btn {
+            min-height: 30px; padding: 0 11px; border: none; border-radius: 8px; background: transparent;
+            color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation;
+            position: relative;
+        }
+        .fest-mode-btn::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+        .fest-mode-btn.active { background: var(--card-bg); color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+        .fest-year-ctrl { display: flex; align-items: center; gap: 4px; }
+        .fest-year-ctrl[hidden] { display: none; }
+        .fest-yr-step {
+            width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--input-bg);
+            color: var(--text-main); display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation; position: relative;
+        }
+        .fest-yr-step::after { content: ""; position: absolute; inset: -5px 0; }
+        .fest-yr-step:active { background: var(--segment-bg); }
+        .fest-yr-step:disabled { opacity: 0.35; cursor: not-allowed; }
+        .fest-yr-step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+        .fest-yr-select .select-btn { min-height: 34px; padding: 0 10px; font-size: 15px; border-radius: 10px; }
+        .fest-yr-select .select-menu { left: auto; right: 0; min-width: 104px; z-index: 110; }
+        .fest-mode-hint { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+        .fest-search-wrap { position: relative; margin-bottom: 10px; }
+        .fest-search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-secondary); pointer-events: none; }
+        .fest-search {
+            width: 100%; height: 40px; padding: 0 36px 0 34px; border: none; border-radius: 12px;
+            background: var(--input-bg); color: var(--text-main); font-size: 16px; font-weight: 500; outline: none;
+            -webkit-appearance: none; appearance: none;
+        }
+        .fest-search:focus { box-shadow: 0 0 0 2px var(--accent-color); }
+        .fest-search::placeholder { color: var(--text-secondary); font-weight: 400; }
+        .fest-search-clear {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px;
+            border: none; border-radius: 50%; background: rgba(142, 142, 147, 0.22); color: var(--text-main);
+            display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;
+        }
+        .fest-search-clear[hidden] { display: none; }
+
+        /* 4×2 网格分类，一屏全显，零横向滚动 */
+        .fest-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .fest-cat {
+            min-height: 36px; padding: 4px 2px; border: none; border-radius: 10px;
+            background: var(--input-bg); color: var(--nav-idle);
+            font-size: 13px; font-weight: 600; white-space: nowrap;
+            display: flex; align-items: center; justify-content: center; gap: 3px;
+            cursor: pointer; touch-action: manipulation; transition: background-color 0.2s, color 0.2s;
+        }
+        .fest-cat.active { background: var(--accent-color); color: #FFFFFF; }
+        .fest-cat:not(.active):active { background: var(--segment-bg); }
+        .fest-cat-cnt { font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+        .fest-cat-cnt:empty { display: none; }
+
+        @media (max-width: 22.5rem) {
+            .btn-festival-picker { padding: 10px 10px; gap: 6px; }
+            .fp-left { font-size: 14px; gap: 6px; }
+            .fp-right { font-size: 12px; }
+        }
+
+        .fest-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 16px 16px; }
+        .fest-group-hd {
+            font-size: 12px; font-weight: 700; color: var(--text-secondary);
+            padding: 10px 2px 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .fest-group-hd:first-child { padding-top: 4px; }
+        .fest-list { display: flex; flex-direction: column; }
+        .fest-item {
+            width: 100%; text-align: left; border: none; background: transparent; color: var(--text-main);
+            padding: 11px 4px; min-height: 54px; border-bottom: 1px solid var(--hairline);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            cursor: pointer; touch-action: manipulation; transition: background-color 0.15s;
+        }
+        .fest-item:last-child { border-bottom: none; }
+        .fest-item:active { background: var(--input-bg); border-radius: 10px; }
+        .fest-item.is-static { cursor: default; }
+        .fest-item.is-static:active { background: transparent; }
+        .fest-item-l { flex: 1; min-width: 0; }
+        .fest-item-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .fest-name { font-size: 15px; font-weight: 700; color: var(--text-main); line-height: 1.3; }
+        .fest-badge {
+            font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px;
+            background: rgba(142, 142, 147, 0.16); color: var(--text-secondary); white-space: nowrap;
+        }
+        .fest-badge.b-legal { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-color); }
+        .fest-badge.b-workday { background: var(--danger-bg); color: var(--danger-color); }
+        .fest-badge.b-myday { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-color); }
+        .fest-date-line { font-size: 13px; color: var(--text-secondary); margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.35; }
+        .fest-sub-note { font-size: 12px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+        .fest-item-r { flex: none; display: flex; align-items: center; gap: 4px; }
+        .fest-rel { font-size: 13px; font-weight: 700; color: var(--accent-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .fest-rel.is-past { color: var(--text-secondary); font-weight: 500; }
+        .fest-rel.is-tbd { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+        .fest-empty { text-align: center; padding: 28px 12px; font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+        /* 我的日子（本地存储 + 迁移链接） */
+        .myday-toolbar { display: flex; gap: 8px; margin: 4px 0 10px; }
+        .myday-btn {
+            flex: 1; min-height: 44px; padding: 0 12px; border: none; border-radius: 12px;
+            font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .myday-btn.primary { background: var(--accent-color); color: #FFFFFF; }
+        .myday-btn.secondary { background: var(--input-bg); color: var(--accent-color); }
+        .myday-btn:active { filter: brightness(0.92); }
+        .myday-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .myday-form {
+            background: var(--input-bg); border-radius: 14px; padding: 12px; margin-bottom: 12px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .myday-form[hidden] { display: none; }
+        .myday-input {
+            width: 100%; height: 44px; padding: 0 12px; border: none; border-radius: 10px;
+            background: var(--card-bg); color: var(--text-main); font-size: 16px; font-weight: 500; outline: none;
+        }
+        .myday-input:focus { box-shadow: 0 0 0 2px var(--accent-color); }
+        .myday-row { display: flex; gap: 8px; align-items: center; }
+        .myday-select {
+            flex: 1; height: 44px; padding: 0 10px; border: none; border-radius: 10px;
+            background: var(--card-bg); color: var(--text-main); font-size: 16px; font-weight: 600; outline: none;
+        }
+        .myday-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+        .myday-err { font-size: 12px; color: var(--danger-color); font-weight: 600; }
+        .myday-err:empty { display: none; }
+        .myday-item-wrap { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--hairline); }
+        .myday-item-wrap:last-child { border-bottom: none; }
+        .myday-item-wrap .fest-item { border-bottom: none; flex: 1; }
+        .myday-del {
+            flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border: none; border-radius: 10px;
+            background: transparent; color: var(--danger-color); font-size: 13px; font-weight: 600;
+            cursor: pointer; touch-action: manipulation; white-space: nowrap;
+        }
+        .myday-del.confirming { background: var(--danger-bg); }
+        .myday-privacy-note { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 10px; text-align: center; }
+
+        /* #mydays= 导入确认弹窗 */
+        .import-sheet {
+            width: min(90vw, 360px); max-height: 80dvh; display: flex; flex-direction: column; overflow: hidden;
+            background: var(--modal-bg); border-radius: 22px; padding: 18px 16px 16px;
+            border: 1px solid var(--dropdown-border); box-shadow: 0 20px 40px rgba(0,0,0,0.24);
+        }
+        .import-title { font-size: 17px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
+        .import-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px; }
+        .import-list {
+            flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+            background: var(--input-bg); border-radius: 12px; padding: 6px 12px; margin-bottom: 14px;
+        }
+        .import-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
+        .import-row:last-child { border-bottom: none; }
+        .import-row b { color: var(--text-main); font-weight: 600; }
+        .import-row span { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
+        .import-actions { display: flex; gap: 10px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .fest-sheet, .modal-overlay.show .fest-sheet { transform: none; transition: none; }
+        }
 
         /* 极窄屏（320~360）：只把尺寸压紧，不改成堆叠形态，让农历那一行仍然排得下 */
         @media (max-width: 22.5rem) {
@@ -725,6 +931,17 @@
             </div>
         </div>
 
+        <button type="button" class="btn-festival-picker" id="btnFestivalPicker" onclick="openFestivalModal()">
+            <span class="fp-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
+                节日与重要节点
+            </span>
+            <span class="fp-right">
+                <span class="fp-preview" id="festPickerPreview">全部节日与节气</span>
+                <svg class="fp-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </span>
+        </button>
+
         <div class="lunar-quick">
             <button type="button" class="btn-lunar-quick" id="btnLunarEve" onclick="jumpToSpringFestival('eve')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -734,12 +951,17 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 春节
             </button>
+            <button type="button" class="btn-lunar-quick" id="btnLunarNextTerm" onclick="jumpToNextSolarTerm()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+                <span id="nextTermBtnText">节气</span>
+            </button>
         </div>
 
         <div class="result-card" style="margin-top: 16px;">
             <div class="result-label">农历</div>
             <div class="result-value is-text" id="lunarResultValue">--</div>
             <div class="lunar-meta" id="lunarResultMeta"></div>
+            <div class="lunar-fest-tags" id="lunarFestivalTags"></div>
         </div>
         <div class="lunar-note" id="lunarRangeNote"></div>
     </div>
@@ -851,6 +1073,65 @@
         <div class="picker-actions">
             <button class="picker-btn btn-cancel-modal" onclick="closeModal()">取消</button>
             <button class="picker-btn btn-done-modal" onclick="confirmModal()">完成</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="festivalModal" aria-modal="true" role="dialog" aria-labelledby="festModalTitle">
+    <div class="fest-sheet" onclick="closeFestYearMenu()">
+        <div class="fest-head">
+            <div class="fest-topbar">
+                <div class="fest-title" id="festModalTitle">节日与重要节点</div>
+                <button type="button" class="fest-close" onclick="closeFestivalModal()" aria-label="关闭">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <div class="fest-year-bar">
+                <div class="fest-mode-seg" role="tablist" aria-label="时间范围">
+                    <button type="button" class="fest-mode-btn active" id="festModeRecent" onclick="setFestYearMode('recent')">近期</button>
+                    <button type="button" class="fest-mode-btn" id="festModeYear" onclick="setFestYearMode('year')">按年份</button>
+                </div>
+                <div class="fest-mode-hint" id="festModeHint">自动取距今最近一次</div>
+                <div class="fest-year-ctrl" id="festYearCtrl" hidden>
+                    <button type="button" class="fest-yr-step" id="festYrPrev" onclick="stepFestYear(-1)" aria-label="上一年"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <div class="custom-select fest-yr-select">
+                        <div class="select-btn" onclick="toggleFestYearMenu(event)"><span id="festYearDisplay">2027</span>年</div>
+                        <div class="select-menu" id="festYearMenu"></div>
+                    </div>
+                    <button type="button" class="fest-yr-step" id="festYrNext" onclick="stepFestYear(1)" aria-label="下一年"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+                </div>
+            </div>
+
+            <div class="fest-search-wrap">
+                <svg class="fest-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" class="fest-search" id="festSearchInput" placeholder="搜索节日、节气、我的日子" oninput="onFestSearchInput()">
+                <button type="button" class="fest-search-clear" id="festSearchClear" hidden onclick="clearFestSearch()" aria-label="清空搜索">×</button>
+            </div>
+
+            <div class="fest-cats" id="festCats" role="tablist" aria-label="节日分类">
+                <button type="button" class="fest-cat active" data-cat="all" onclick="setFestCat('all')">全部</button>
+                <button type="button" class="fest-cat" data-cat="legal" onclick="setFestCat('legal')">法定</button>
+                <button type="button" class="fest-cat" data-cat="traditional" onclick="setFestCat('traditional')">传统</button>
+                <button type="button" class="fest-cat" data-cat="solarTerm" onclick="setFestCat('solarTerm')">节气</button>
+                <button type="button" class="fest-cat" data-cat="solar" onclick="setFestCat('solar')">公历</button>
+                <button type="button" class="fest-cat" data-cat="variable" onclick="setFestCat('variable')">可变</button>
+                <button type="button" class="fest-cat" data-cat="milestone" onclick="setFestCat('milestone')">节点</button>
+                <button type="button" class="fest-cat" data-cat="my" onclick="setFestCat('my')">我的<span class="fest-cat-cnt" id="festMyCnt"></span></button>
+            </div>
+        </div>
+        <div class="fest-body" id="festBody"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="importDaysModal" aria-modal="true" role="dialog" aria-labelledby="importDaysTitle">
+    <div class="import-sheet">
+        <div class="import-title" id="importDaysTitle">导入「我的日子」</div>
+        <div class="import-desc" id="importDaysDesc">检测到链接中包含以下重要日子，确认后仅保存在当前设备浏览器（localStorage），不会上传到服务器：</div>
+        <div class="import-list" id="importDaysList"></div>
+        <div class="import-actions">
+            <button type="button" class="picker-btn btn-cancel-modal" onclick="cancelMyDaysImport()">取消</button>
+            <button type="button" class="picker-btn btn-done-modal" onclick="confirmMyDaysImport()">导入并合并</button>
         </div>
     </div>
 </div>
@@ -1466,11 +1747,933 @@
         if (!t) return;                       // 越界时按钮本来就是禁用态，这里再兜一层
         setLunarCardDate(t.year, t.month, t.day);
     }
+    // ==== festival-core:start（tests/festival.test.cjs 原样抽测，别往里放 DOM 代码）====
+    // 二十四节气（1901–2100）：数据源与 LUNAR_TABLE 同源，提取自香港天文台《公曆與農曆日期對照表》逐日文本。
+    // 每节气 200 年跨度均 ≤ 3 天（2 bit/节气），每年 12 个十六进制字符（每字符低 2 位=偶节气，高 2 位=奇节气）。
+    const SOLAR_TERM_NAMES = [
+        '小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨',
+        '立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑',
+        '白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至'
+    ];
+    const SOLAR_TERM_SEASONS = [
+        '冬春之交','冬春之交','冬春之交','冬春之交','春','春','春','春',
+        '夏','夏','夏','夏','夏','夏','秋','秋',
+        '秋','秋','秋','秋','冬','冬','冬','冬'
+    ];
+    const SOLAR_TERM_BASE = [4, 19, 3, 18, 4, 19, 4, 19, 4, 20, 4, 20, 6, 22, 6, 22, 6, 22, 7, 22, 6, 21, 6, 21];
+    const SOLAR_TERM_HEX =
+        'a5a9aa6aaaa6a6aaabaaaaaaaafabbabbaaabaa56a566aa5a5a9aa6aaaa6a6aaaaaaaaaaaafabbabbaaabaa56a566aa5a5a9aa6aaaa6a6aaaaaaaaaa' +
+        'aafabbabbaaabaa56a566aa565a9aa6aaaa6a5a9aaaaaaaaaaeaabaabaaaaaa56a56696565a96a6a6aa5a5a9aaaaaaa6aaeaabaabaaaaaa56a566965' +
+        '65a56a6a6aa5a5a9aaaaaaa6a6aaabaabaaaaaa56a56696565a56a6a6aa5a5a9aa6aaaa6a6aaabaaaaaaaaa56656655565a56a566aa5a5a9aa6aaaa6' +
+        'a6aaabaaaaaaaaa56656655565a56a566aa5a5a9aa6aaaa6a6aaaaaaaaaaaaa56656655565a56a566aa5a5a9aa6aaaa6a6aaaaaaaaaaaaa566566555' +
+        '65a56a566aa5a5a9aa6aaaa6a6aaaaaaaaaaaaa55656655565a56a56696565a9aa6a6aa6a5a9aaaaaaaaaa955655655555a56a56696565a56a6a6aa6' +
+        'a5a9aaaaaaaaaa955655655555a56a56696565a56a6a6aa5a5a9aa6aaaa6aa555655655555a56a56696565a56a566aa5a5a9aa6aaaa6a65556555555' +
+        '55a56656655565a56a566aa5a5a9aa6aaaa6a6555655555555a56656655565a56a566aa5a5a9aa6aaaa6a6555555555555a56656655565a56a566aa5' +
+        'a5a9aa6aaaa6a6555555555555a55656655565a56a566aa5a5a9aa6a6aa6a6545555555555a55655655565a56a5669a5a5a96a6a6aa6a65455555555' +
+        '55a55655655565a56a56696565a56a6a6aa6a5545515555555955655655555a56a56696565a56a5a6aa5a5545515555155555655555555a566566965' +
+        '65a56a566aa5a5545515555151555655555555a56656655565a56a566aa5a5545515555151555555555555a56656655565a56a566aa5a55455155551' +
+        '51555555555555a56656655565a56a566aa5a5545515555151555555555555a55655655565a56a566aa5a5545515155151545555555555a556556555' +
+        '65a56a5669a5a5541515155151545515555555a55655655565a56a56696565501515155150545515555555955655655555a566566965655015011551' +
+        '50545515555155555655555555a56656696565501501155050545515555151555555555555a566566555655015011550505455155551515555555555' +
+        '55a56656655565501501155050545515555151555555555555a55655655565501501155050545515555151555555555555a556556555655015011550' +
+        '50541515155151545555555555a55655655565501501145050501515155151545515555555a556556555655011011410105015011551505455155555' +
+        '555556555555555011011410105015011551505455155555555555555555555011011410105015011550505455155551555555555555555011011000' +
+        '105015011550505455155551515555555555555011011000105015011550505455155551515555555555555001001000105015011550505415151551' +
+        '515555555555555001001000105015011450505415151551515455155555555001001000105015011450505015051551515455155555555001001000' +
+        '105011011410505015011551505455155555550001000000005011011410105015011551505455155555550000000000005011011410105015011550' +
+        '505455155551550000000000005011011000105015011550505455155551510000000000005011001000105015011550505455155551515555555555';
+
+    function solarTermDate(year, idx) {
+        if (year < LUNAR_MIN_YEAR || year > LUNAR_MAX_YEAR || idx < 0 || idx > 23) return null;
+        const code = parseInt(SOLAR_TERM_HEX.charAt((year - LUNAR_MIN_YEAR) * 12 + (idx >> 1)), 16);
+        const day = SOLAR_TERM_BASE[idx] + ((idx & 1) ? (code >> 2) : (code & 3));
+        return { year: year, month: (idx >> 1) + 1, day: day };
+    }
+
+    // 按星期推算：某公历年某月第 n 个星期 weekday（0=周日 .. 6=周六）
+    function nthWeekdayOfMonth(year, month, weekday, n) {
+        const t = new Date(0);
+        t.setUTCFullYear(year, month - 1, 1);
+        t.setUTCHours(0, 0, 0, 0);
+        const firstDow = t.getUTCDay();
+        const day = 1 + ((weekday - firstDow + 7) % 7) + (n - 1) * 7;
+        if (day > daysInSolarMonth(year, month)) return null;
+        return { year: year, month: month, day: day };
+    }
+
+    // 2027 年国务院官方放假与调休补班安排（依据国办发明电〔2026〕10号；未公布年份绝不编造）
+    const OFFICIAL_HOLIDAY_2027 = {
+        newyear: '2027年放假：1月1日—1月3日（共3天），无补班',
+        spring: '2027年放假：2月5日(除夕)—2月13日(初八)（共9天）；补班：1月31日、2月14日',
+        qingming: '2027年放假：4月3日—4月5日（共3天），无补班',
+        labor: '2027年放假：5月1日—5月5日（共5天）；补班：5月8日',
+        dragonboat: '2027年放假：6月9日（共1天），无补班',
+        midautumn: '2027年放假：9月15日（共1天），无补班',
+        national: '2027年放假：10月1日—10月7日（共7天）；补班：9月26日、10月9日'
+    };
+    const OFFICIAL_WORKDAYS_2027 = [
+        { id: 'wk-2027-0131', name: '春节调休补班', year: 2027, month: 1, day: 31, note: '周日上班（2027年春节调休 · 国办发明电〔2026〕10号）' },
+        { id: 'wk-2027-0214', name: '春节调休补班', year: 2027, month: 2, day: 14, note: '周日上班（2027年春节调休 · 国办发明电〔2026〕10号）' },
+        { id: 'wk-2027-0508', name: '劳动节调休补班', year: 2027, month: 5, day: 8, note: '周六上班（2027年劳动节调休 · 国办发明电〔2026〕10号）' },
+        { id: 'wk-2027-0926', name: '国庆节调休补班', year: 2027, month: 9, day: 26, note: '周日上班（2027年国庆调休 · 国办发明电〔2026〕10号）' },
+        { id: 'wk-2027-1009', name: '国庆节调休补班', year: 2027, month: 10, day: 9, note: '周六上班（2027年国庆调休 · 国办发明电〔2026〕10号）' }
+    ];
+
+    // 六类公开节日与重要节点清单（去重统一定义，按 cats 归属多个分类）
+    const FESTIVAL_DEFS = [
+        // ① 法定 & ② 传统农历 & ⑥ 节点 & ④ 公历固定 & ⑤ 可变
+        { id: 'newyear', name: '元旦', cats: ['legal', 'solar'], kind: 'solar', m: 1, d: 1, legalKey: 'newyear', note: '法定节假日' },
+        { id: 'laba', name: '腊八节', cats: ['traditional'], kind: 'lunar', m: 12, d: 8, note: '农历腊月初八 · 传统民俗' },
+        { id: 'xiaonian_n', name: '小年（北方）', cats: ['traditional'], kind: 'lunar', m: 12, d: 23, note: '农历腊月廿三 · 传统民俗' },
+        { id: 'xiaonian_s', name: '小年（南方）', cats: ['traditional'], kind: 'lunar', m: 12, d: 24, note: '农历腊月廿四 · 传统民俗' },
+        { id: 'eve', name: '除夕', cats: ['traditional'], kind: 'lunarEve', note: '正月初一前一日（腊月廿九或三十）' },
+        { id: 'spring', name: '春节', cats: ['legal', 'traditional'], kind: 'lunar', m: 1, d: 1, legalKey: 'spring', note: '农历正月初一 · 法定节假日' },
+        { id: 'lantern', name: '元宵节', cats: ['traditional'], kind: 'lunar', m: 1, d: 15, note: '农历正月十五 · 传统民俗' },
+        { id: 'longtaitou', name: '龙抬头（春龙节）', cats: ['traditional'], kind: 'lunar', m: 2, d: 2, note: '农历二月初二 · 传统民俗' },
+        { id: 'dragonboat', name: '端午节', cats: ['legal', 'traditional'], kind: 'lunar', m: 5, d: 5, legalKey: 'dragonboat', note: '农历五月初五 · 法定节假日' },
+        { id: 'qixi', name: '七夕节', cats: ['traditional'], kind: 'lunar', m: 7, d: 7, note: '农历七月初七 · 传统民俗' },
+        { id: 'zhongyuan', name: '中元节', cats: ['traditional'], kind: 'lunar', m: 7, d: 15, note: '农历七月十五 · 传统民俗' },
+        { id: 'midautumn', name: '中秋节', cats: ['legal', 'traditional'], kind: 'lunar', m: 8, d: 15, legalKey: 'midautumn', note: '农历八月十五 · 法定节假日' },
+        { id: 'chongyang', name: '重阳节', cats: ['traditional'], kind: 'lunar', m: 9, d: 9, note: '农历九月初九 · 敬老节' },
+        { id: 'hanyi', name: '寒衣节', cats: ['traditional'], kind: 'lunar', m: 10, d: 1, note: '农历十月初一 · 传统民俗' },
+        { id: 'xiayuan', name: '下元节', cats: ['traditional'], kind: 'lunar', m: 10, d: 15, note: '农历十月十五 · 传统民俗' },
+        // 公历固定纪念日 / 现代节日
+        { id: 'valentine', name: '情人节', cats: ['solar'], kind: 'solar', m: 2, d: 14, note: '西方传入，民间流行' },
+        { id: 'leifeng', name: '学雷锋纪念日', cats: ['solar'], kind: 'solar', m: 3, d: 5, note: '公历纪念日' },
+        { id: 'women', name: '国际妇女节', cats: ['solar'], kind: 'solar', m: 3, d: 8, note: '部分公民放假节日' },
+        { id: 'arbor', name: '植树节', cats: ['solar'], kind: 'solar', m: 3, d: 12, note: '公历纪念日' },
+        { id: 'white_valentine', name: '白色情人节', cats: ['solar'], kind: 'solar', m: 3, d: 14, note: '民间流行' },
+        { id: 'consumer', name: '国际消费者权益日', cats: ['solar'], kind: 'solar', m: 3, d: 15, note: '公历纪念日' },
+        { id: 'april_fool', name: '愚人节', cats: ['solar'], kind: 'solar', m: 4, d: 1, note: '民间流行' },
+        { id: 'labor', name: '国际劳动节', cats: ['legal', 'solar'], kind: 'solar', m: 5, d: 1, legalKey: 'labor', note: '法定节假日' },
+        { id: 'youth', name: '中国青年节', cats: ['solar'], kind: 'solar', m: 5, d: 4, note: '公历纪念日' },
+        { id: 'nurse', name: '国际护士节', cats: ['solar'], kind: 'solar', m: 5, d: 12, note: '公历纪念日' },
+        { id: 'telecom', name: '世界电信日', cats: ['solar'], kind: 'solar', m: 5, d: 17, note: '公历纪念日' },
+        { id: 'notobacco', name: '世界无烟日', cats: ['solar'], kind: 'solar', m: 5, d: 31, note: '公历纪念日' },
+        { id: 'children', name: '国际儿童节', cats: ['solar'], kind: 'solar', m: 6, d: 1, note: '公历纪念日' },
+        { id: 'env', name: '世界环境日', cats: ['solar'], kind: 'solar', m: 6, d: 5, note: '公历纪念日' },
+        { id: 'land', name: '全国土地日', cats: ['solar'], kind: 'solar', m: 6, d: 25, note: '公历纪念日' },
+        { id: 'party', name: '建党节', cats: ['solar'], kind: 'solar', m: 7, d: 1, note: '中国共产党成立纪念日' },
+        { id: 'hk_return', name: '香港回归纪念日', cats: ['solar'], kind: 'solar', m: 7, d: 1, note: '1997年香港回归纪念日' },
+        { id: 'army', name: '建军节', cats: ['solar'], kind: 'solar', m: 8, d: 1, note: '中国人民解放军建军纪念日' },
+        { id: 'teacher', name: '教师节', cats: ['solar'], kind: 'solar', m: 9, d: 10, note: '公历纪念日' },
+        { id: 'national', name: '国庆节', cats: ['legal', 'solar'], kind: 'solar', m: 10, d: 1, legalKey: 'national', note: '法定节假日' },
+        { id: 'halloween', name: '万圣节', cats: ['solar'], kind: 'solar', m: 10, d: 31, note: '西方传入，民间流行' },
+        { id: 'journalist', name: '记者节', cats: ['solar'], kind: 'solar', m: 11, d: 8, note: '公历纪念日' },
+        { id: 'fire', name: '全国消防日', cats: ['solar'], kind: 'solar', m: 11, d: 9, note: '消防宣传日' },
+        { id: 'aids', name: '世界艾滋病日', cats: ['solar'], kind: 'solar', m: 12, d: 1, note: '公历纪念日' },
+        { id: 'constitution', name: '国家宪法日', cats: ['solar'], kind: 'solar', m: 12, d: 4, note: '公历纪念日' },
+        { id: 'memorial1213', name: '国家公祭日', cats: ['solar'], kind: 'solar', m: 12, d: 13, note: '南京大屠杀死难者国家公祭日' },
+        { id: 'xmas_eve', name: '平安夜', cats: ['solar'], kind: 'solar', m: 12, d: 24, note: '西方传入' },
+        { id: 'xmas', name: '圣诞节', cats: ['solar'], kind: 'solar', m: 12, d: 25, note: '西方传入' },
+        // 按星期推算的可变节日
+        { id: 'mother', name: '母亲节', cats: ['variable'], kind: 'nthWeekday', m: 5, weekday: 0, n: 2, note: '5月第二个星期日' },
+        { id: 'father', name: '父亲节', cats: ['variable'], kind: 'nthWeekday', m: 6, weekday: 0, n: 3, note: '6月第三个星期日' },
+        { id: 'thanksgiving', name: '感恩节（美国）', cats: ['variable'], kind: 'nthWeekday', m: 11, weekday: 4, n: 4, note: '11月第四个星期四' },
+        // 重要年度时间节点
+        { id: 'gaokao', name: '全国普通高考', cats: ['milestone'], kind: 'solar', m: 6, d: 7, note: '常规 6月7日—8日（部分省份延至 9—10日），以省考试院为准' },
+        { id: 'double11', name: '双十一购物节', cats: ['milestone'], kind: 'solar', m: 11, d: 11, note: '商业营销节点' },
+        { id: 'double12', name: '双十二购物节', cats: ['milestone'], kind: 'solar', m: 12, d: 12, note: '商业营销节点' },
+        { id: 'kaoyan', name: '全国硕士研究生招生考试（考研）', cats: ['milestone'], kind: 'tbd', note: '通常为 12 月倒数第二个周末；具体日期以教育部及研招网当年公告为准（不提前推定）' },
+        { id: 'guokao', name: '国家公务员考试（国考）笔试', cats: ['milestone'], kind: 'tbd', note: '通常为 11 月底周日；2027 年度笔试于 2026-11-29 举行，下一周期以国家公务员局公告为准' }
+    ].concat(SOLAR_TERM_NAMES.map(function (name, idx) {
+        const cats = ['solarTerm'];
+        let legalKey = null;
+        let displayName = name;
+        let note = '二十四节气 · ' + SOLAR_TERM_SEASONS[idx];
+        if (idx === 6) { displayName = '清明节'; cats.unshift('legal', 'traditional'); legalKey = 'qingming'; note = '法定节假日 · 二十四节气（春）'; }
+        else if (idx === 23) { cats.unshift('traditional'); note = '传统民俗 · 二十四节气（冬）'; }
+        return { id: 'term_' + idx, name: displayName, cats: cats, kind: 'solarTerm', termIdx: idx, legalKey: legalKey, note: note };
+    }));
+
+    // 把一个农历月日映射到公历：若某年小月没有三十，则自动收敛到廿九并标记 clamped
+    function lunarDayToSolarClamped(lunarYear, month, day) {
+        const info = getLunarYearInfo(lunarYear);
+        if (!info) return null;
+        const idx = lunarMonthIndex(info, month, false);
+        if (idx < 0) return null;
+        const maxD = info.monthDays[idx];
+        const actualD = Math.min(day, maxD);
+        const s = lunarToSolar(lunarYear, month, false, actualD);
+        if (!s || !inLunarRange(s.year, s.month, s.day)) return null;
+        return { year: s.year, month: s.month, day: s.day, clamped: actualD < day };
+    }
+
+    // 在指定公历年内解析某个节日/自定义项的所有命中日期（农历跨公历年时扫描 ly ∈ [year-1..year+1]，避免漏掉腊八/小年/除夕/冬月生日）
+    function resolveDefInYear(def, year) {
+        if (def.kind === 'tbd') return [];
+        if (def.kind === 'solar') {
+            const d = Math.min(def.d, daysInSolarMonth(year, def.m));
+            if (!inLunarRange(year, def.m, d)) return [];
+            return [{ year: year, month: def.m, day: d, clamped: d < def.d }];
+        }
+        if (def.kind === 'nthWeekday') {
+            const s = nthWeekdayOfMonth(year, def.m, def.weekday, def.n);
+            return (s && inLunarRange(s.year, s.month, s.day)) ? [s] : [];
+        }
+        if (def.kind === 'solarTerm') {
+            const s = solarTermDate(year, def.termIdx);
+            return (s && inLunarRange(s.year, s.month, s.day)) ? [s] : [];
+        }
+        if (def.kind === 'lunarEve') {
+            const out = [];
+            for (let ly = year - 1; ly <= year + 1; ly++) {
+                const ny = springFestivalSolar(ly);
+                if (!ny) continue;
+                const d = new Date(Date.UTC(ny.year, ny.month - 1, ny.day) - MS_PER_DAY);
+                const sy = d.getUTCFullYear(), sm = d.getUTCMonth() + 1, sd = d.getUTCDate();
+                if (sy === year && inLunarRange(sy, sm, sd)) out.push({ year: sy, month: sm, day: sd });
+            }
+            return out;
+        }
+        if (def.kind === 'lunar') {
+            const out = [];
+            for (let ly = year - 1; ly <= year + 1; ly++) {
+                const s = lunarDayToSolarClamped(ly, def.m, def.d);
+                if (s && s.year === year) out.push(s);
+            }
+            return out;
+        }
+        return [];
+    }
+
+    // 查找 ≥ 基准日（北京时间今天）的最近一次命中日期
+    function resolveNextDef(def, fromY, fromM, fromD) {
+        if (def.kind === 'tbd') return null;
+        const fromMs = Date.UTC(fromY, fromM - 1, fromD);
+        for (let y = fromY; y <= LUNAR_RANGE.maxYear; y++) {
+            const hits = resolveDefInYear(def, y);
+            for (let i = 0; i < hits.length; i++) {
+                const h = hits[i];
+                if (Date.UTC(h.year, h.month - 1, h.day) >= fromMs) return h;
+            }
+        }
+        return null;
+    }
+
+    // 找 ≥ 基准日的最近一个二十四节气
+    function nextSolarTermFrom(fromY, fromM, fromD) {
+        const fromMs = Date.UTC(fromY, fromM - 1, fromD);
+        for (let y = fromY; y <= LUNAR_MAX_YEAR; y++) {
+            for (let idx = 0; idx < 24; idx++) {
+                const s = solarTermDate(y, idx);
+                if (!s || !inLunarRange(s.year, s.month, s.day)) continue;
+                if (Date.UTC(s.year, s.month - 1, s.day) >= fromMs) {
+                    return { name: SOLAR_TERM_NAMES[idx], idx: idx, year: s.year, month: s.month, day: s.day };
+                }
+            }
+        }
+        return null;
+    }
+
+    // 反查某个公历日期命中的所有节日 / 节气 / 2027官方放假调休 / 自定义我的日子
+    function festivalsOnDate(y, m, d, customDays) {
+        const tags = [];
+        const notes = [];
+        const list = customDays || [];
+        for (let i = 0; i < list.length; i++) {
+            const c = list[i];
+            const hits = resolveDefInYear({ kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d }, y);
+            for (let j = 0; j < hits.length; j++) {
+                if (hits[j].month === m && hits[j].day === d) {
+                    tags.push({ text: c.name, cls: 'is-myday' });
+                    break;
+                }
+            }
+        }
+        for (let i = 0; i < FESTIVAL_DEFS.length; i++) {
+            const def = FESTIVAL_DEFS[i];
+            const hits = resolveDefInYear(def, y);
+            for (let j = 0; j < hits.length; j++) {
+                if (hits[j].month === m && hits[j].day === d) {
+                    const isLegal = def.cats.indexOf('legal') >= 0;
+                    tags.push({ text: def.name, cls: isLegal ? 'is-legal' : '' });
+                    if (y === 2027 && def.legalKey && OFFICIAL_HOLIDAY_2027[def.legalKey]) {
+                        notes.push(OFFICIAL_HOLIDAY_2027[def.legalKey]);
+                    }
+                    break;
+                }
+            }
+        }
+        if (y === 2027) {
+            for (let i = 0; i < OFFICIAL_WORKDAYS_2027.length; i++) {
+                const wk = OFFICIAL_WORKDAYS_2027[i];
+                if (wk.month === m && wk.day === d) {
+                    tags.push({ text: wk.name, cls: 'is-workday' });
+                    notes.push(wk.note);
+                }
+            }
+        }
+        return { tags: tags, notes: notes };
+    }
+
+    // 本地「我的日子」数据规范化与 #mydays= 编解码（纯客户端，不经服务器）
+    function normalizeMyDayItem(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const name = String(raw.name || '').trim().slice(0, 20);
+        if (!name) return null;
+        const type = raw.type === 'solar' ? 'solar' : 'lunar';
+        const m = parseInt(raw.m, 10), d = parseInt(raw.d, 10);
+        if (!(m >= 1 && m <= 12)) return null;
+        const maxD = type === 'lunar' ? 30 : daysInSolarMonth(2024, m);
+        if (!(d >= 1 && d <= maxD)) return null;
+        return { name: name, type: type, m: m, d: d };
+    }
+
+    function encodeMyDaysPayload(items) {
+        const clean = [];
+        for (let i = 0; i < items.length; i++) {
+            const n = normalizeMyDayItem(items[i]);
+            if (n) clean.push([n.name, n.type === 'lunar' ? 'l' : 's', n.m, n.d]);
+        }
+        const json = JSON.stringify(clean);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeMyDaysPayload(token) {
+        if (!token || typeof token !== 'string' || token.length > 8192) return null;
+        try {
+            let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const arr = JSON.parse(new TextDecoder().decode(bytes));
+            if (!Array.isArray(arr)) return null;
+            const out = [];
+            for (let i = 0; i < arr.length && out.length < 50; i++) {
+                const r = arr[i];
+                const item = Array.isArray(r)
+                    ? normalizeMyDayItem({ name: r[0], type: r[1] === 's' ? 'solar' : 'lunar', m: r[2], d: r[3] })
+                    : normalizeMyDayItem(r);
+                if (item) out.push(item);
+            }
+            return out.length ? out : null;
+        } catch (e) {
+            return null;
+        }
+    }
+    // ==== festival-core:end ====
+
+    // ---- 本地「我的日子」存储 ----
+    const MY_DAYS_KEY = 'dc-my-days-v1';
+    function loadMyDays() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(MY_DAYS_KEY) || '[]');
+            if (!Array.isArray(raw)) return [];
+            const out = [];
+            for (let i = 0; i < raw.length; i++) {
+                const item = normalizeMyDayItem(raw[i]);
+                if (item) out.push(item);
+            }
+            return out;
+        } catch (e) { return []; }
+    }
+    function saveMyDays(list) {
+        try { localStorage.setItem(MY_DAYS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function formatMyDayRule(c) {
+        return c.type === 'lunar'
+            ? '每年农历' + lunarMonthToChinese(c.m, false) + lunarDayToChinese(c.d)
+            : '每年公历' + c.m + '月' + c.d + '日';
+    }
+
+    function jumpToNextSolarTerm() {
+        const bj = getBeijingTimeObj();
+        const t = nextSolarTermFrom(bj.year, bj.month, bj.day);
+        if (!t) return;
+        setLunarCardDate(t.year, t.month, t.day);
+    }
+
     // 可用性只取决于「今天」，但仍挂在每次渲染上：页面跨年放着不关也不会算错
     function refreshLunarQuickButtons() {
         const bj = getBeijingTimeObj();
         document.getElementById('btnLunarEve').disabled = !nextSpringFestival('eve', bj.year, bj.month, bj.day);
         document.getElementById('btnLunarNewYear').disabled = !nextSpringFestival('day', bj.year, bj.month, bj.day);
+        const nt = nextSolarTermFrom(bj.year, bj.month, bj.day);
+        const termBtn = document.getElementById('btnLunarNextTerm');
+        const termText = document.getElementById('nextTermBtnText');
+        if (termBtn && termText) {
+            termBtn.disabled = !nt;
+            termText.textContent = nt ? nt.name : '节气';
+        }
+        // 更新选择器入口右侧的「近期下一节点」预告
+        const preview = document.getElementById('festPickerPreview');
+        if (preview) {
+            const myDays = loadMyDays();
+            const candidates = [];
+            const fromMs = Date.UTC(bj.year, bj.month - 1, bj.day);
+            myDays.forEach(function (c) {
+                const h = resolveNextDef({ kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d }, bj.year, bj.month, bj.day);
+                if (h) candidates.push({ name: c.name, ms: Date.UTC(h.year, h.month - 1, h.day), y: h.year, m: h.month, d: h.day });
+            });
+            FESTIVAL_DEFS.forEach(function (def) {
+                if (def.kind === 'tbd') return;
+                if (def.cats.indexOf('legal') < 0 && def.cats.indexOf('traditional') < 0 && def.cats.indexOf('solarTerm') < 0) return;
+                const h = resolveNextDef(def, bj.year, bj.month, bj.day);
+                if (h) candidates.push({ name: def.name, ms: Date.UTC(h.year, h.month - 1, h.day), y: h.year, m: h.month, d: h.day });
+            });
+            candidates.sort(function (a, b) { return a.ms - b.ms; });
+            if (candidates.length && candidates[0].ms >= fromMs) {
+                const top = candidates[0];
+                preview.textContent = top.name + ' · ' + relativeDayText(top.y, top.m, top.d);
+            } else {
+                preview.textContent = '7 大类 · 选择跳转';
+            }
+        }
+    }
+
+    // ---- 节日与重要节点选择器弹窗控制 ----
+    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, delIdx: -1 };
+
+    function populateFestYearMenu() {
+        const menu = document.getElementById('festYearMenu');
+        if (!menu || menu.children.length) return;
+        let html = '';
+        for (let y = LUNAR_MIN_YEAR; y <= LUNAR_MAX_YEAR; y++) {
+            html += '<div class="select-item" id="fy-' + y + '" onclick="selectFestYear(' + y + ')">' + y + '</div>';
+        }
+        menu.innerHTML = html;
+    }
+
+    function closeFestYearMenu() {
+        const m = document.getElementById('festYearMenu');
+        if (m) m.classList.remove('show');
+    }
+
+    function toggleFestYearMenu(e) {
+        e.stopPropagation();
+        const menu = document.getElementById('festYearMenu');
+        const showing = menu.classList.contains('show');
+        closeFestYearMenu();
+        if (showing) return;
+        menu.classList.add('show');
+        const active = document.getElementById('fy-' + festState.year);
+        if (active) menu.scrollTop = active.offsetTop - menu.clientHeight / 2 + active.offsetHeight / 2;
+    }
+
+    function selectFestYear(y) {
+        festState.year = Math.max(LUNAR_MIN_YEAR, Math.min(LUNAR_MAX_YEAR, y));
+        closeFestYearMenu();
+        syncFestYearUI();
+        renderFestivalList();
+    }
+
+    function stepFestYear(delta) {
+        selectFestYear(festState.year + delta);
+    }
+
+    function syncFestYearUI() {
+        const isYear = festState.mode === 'year';
+        document.getElementById('festModeRecent').classList.toggle('active', !isYear);
+        document.getElementById('festModeYear').classList.toggle('active', isYear);
+        document.getElementById('festModeHint').hidden = isYear;
+        document.getElementById('festYearCtrl').hidden = !isYear;
+        document.getElementById('festYearDisplay').textContent = festState.year;
+        document.getElementById('festYrPrev').disabled = festState.year <= LUNAR_MIN_YEAR;
+        document.getElementById('festYrNext').disabled = festState.year >= LUNAR_MAX_YEAR;
+        document.querySelectorAll('#festYearMenu .select-item.selected').forEach(function (el) { el.classList.remove('selected'); });
+        const cur = document.getElementById('fy-' + festState.year);
+        if (cur) cur.classList.add('selected');
+    }
+
+    function setFestYearMode(mode) {
+        festState.mode = mode === 'year' ? 'year' : 'recent';
+        closeFestYearMenu();
+        syncFestYearUI();
+        renderFestivalList();
+    }
+
+    function setFestCat(cat) {
+        festState.cat = cat;
+        festState.delIdx = -1;
+        if (cat !== 'my') festState.adding = false;
+        document.querySelectorAll('#festCats .fest-cat').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.cat === cat);
+        });
+        renderFestivalList();
+        const body = document.getElementById('festBody');
+        if (body) body.scrollTop = 0;
+    }
+
+    function onFestSearchInput() {
+        const inp = document.getElementById('festSearchInput');
+        festState.query = inp.value.trim();
+        document.getElementById('festSearchClear').hidden = !festState.query;
+        renderFestivalList();
+    }
+
+    function clearFestSearch() {
+        const inp = document.getElementById('festSearchInput');
+        inp.value = '';
+        festState.query = '';
+        document.getElementById('festSearchClear').hidden = true;
+        renderFestivalList();
+    }
+
+    function openFestivalModal() {
+        populateFestYearMenu();
+        const bj = getBeijingTimeObj();
+        if (!festState.year || festState.year < LUNAR_MIN_YEAR || festState.year > LUNAR_MAX_YEAR) {
+            festState.year = Math.min(LUNAR_MAX_YEAR, Math.max(LUNAR_MIN_YEAR, bj.year));
+        }
+        festState.delIdx = -1;
+        syncFestYearUI();
+        renderFestivalList();
+        document.getElementById('festivalModal').classList.add('show');
+    }
+
+    function closeFestivalModal() {
+        closeFestYearMenu();
+        festState.delIdx = -1;
+        festState.adding = false;
+        document.getElementById('festivalModal').classList.remove('show');
+    }
+
+    function pickFestivalDate(y, m, d) {
+        setLunarCardDate(y, m, d);
+        closeFestivalModal();
+    }
+
+    function buildFestItemEl(entry) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fest-item' + (entry.jumpable ? '' : ' is-static');
+        if (entry.jumpable) {
+            btn.addEventListener('click', function () { pickFestivalDate(entry.y, entry.m, entry.d); });
+        }
+        const left = document.createElement('div');
+        left.className = 'fest-item-l';
+
+        const top = document.createElement('div');
+        top.className = 'fest-item-top';
+        const nm = document.createElement('span');
+        nm.className = 'fest-name';
+        nm.textContent = entry.name;
+        top.appendChild(nm);
+        if (entry.badge) {
+            const bd = document.createElement('span');
+            bd.className = 'fest-badge' + (entry.badgeCls ? ' ' + entry.badgeCls : '');
+            bd.textContent = entry.badge;
+            top.appendChild(bd);
+        }
+        left.appendChild(top);
+
+        if (entry.dateLine) {
+            const dl = document.createElement('div');
+            dl.className = 'fest-date-line';
+            dl.textContent = entry.dateLine;
+            left.appendChild(dl);
+        }
+        if (entry.note) {
+            const nt = document.createElement('div');
+            nt.className = 'fest-sub-note';
+            nt.textContent = entry.note;
+            left.appendChild(nt);
+        }
+
+        const right = document.createElement('div');
+        right.className = 'fest-item-r';
+        const rel = document.createElement('span');
+        rel.className = 'fest-rel' + (entry.relCls ? ' ' + entry.relCls : '');
+        rel.textContent = entry.relText;
+        right.appendChild(rel);
+        if (entry.jumpable) {
+            const ch = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            ch.setAttribute('class', 'fp-chevron');
+            ch.setAttribute('viewBox', '0 0 24 24');
+            ch.setAttribute('fill', 'none');
+            ch.setAttribute('stroke', 'currentColor');
+            ch.setAttribute('stroke-width', '2.4');
+            ch.setAttribute('stroke-linecap', 'round');
+            ch.setAttribute('stroke-linejoin', 'round');
+            const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+            pl.setAttribute('points', '9 18 15 12 9 6');
+            ch.appendChild(pl);
+            right.appendChild(ch);
+        }
+        btn.append(left, right);
+        return btn;
+    }
+
+    function describeDateEntry(y, m, d, todayMs) {
+        const l = lunarOfSolar(y, m, d);
+        const lunarStr = l ? ('农历' + lunarMonthToChinese(l.month, l.isLeap) + lunarDayToChinese(l.day)) : '';
+        const dateLine = y + '年' + pad2(m) + '月' + pad2(d) + '日 周' + solarWeekdayCn(y, m, d) + (lunarStr ? ' · ' + lunarStr : '');
+        const ms = Date.UTC(y, m - 1, d);
+        const relText = relativeDayText(y, m, d);
+        const relCls = ms < todayMs ? 'is-past' : '';
+        return { dateLine: dateLine, ms: ms, relText: relText, relCls: relCls };
+    }
+
+    function buildMyDayForm(container) {
+        const form = document.createElement('div');
+        form.className = 'myday-form';
+        form.id = 'myDayForm';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'myday-input';
+        nameInput.id = 'myDayName';
+        nameInput.maxLength = 20;
+        nameInput.placeholder = '名称（如：妈妈生日、纪念日）';
+
+        const typeRow = document.createElement('div');
+        typeRow.className = 'fest-mode-seg';
+        typeRow.style.width = '100%';
+        let curType = 'lunar';
+        const btnL = document.createElement('button');
+        btnL.type = 'button'; btnL.className = 'fest-mode-btn active'; btnL.style.flex = '1'; btnL.textContent = '按农历每年重复';
+        const btnS = document.createElement('button');
+        btnS.type = 'button'; btnS.className = 'fest-mode-btn'; btnS.style.flex = '1'; btnS.textContent = '按公历每年重复';
+        typeRow.append(btnL, btnS);
+
+        const selRow = document.createElement('div');
+        selRow.className = 'myday-row';
+        const selM = document.createElement('select');
+        selM.className = 'myday-select'; selM.id = 'myDayMonth'; selM.setAttribute('aria-label', '月份');
+        const selD = document.createElement('select');
+        selD.className = 'myday-select'; selD.id = 'myDayDay'; selD.setAttribute('aria-label', '日期');
+        selRow.append(selM, selD);
+
+        const hint = document.createElement('div');
+        hint.className = 'myday-hint';
+        const err = document.createElement('div');
+        err.className = 'myday-err';
+
+        function fillDayOptions() {
+            const m = parseInt(selM.value, 10) || 1;
+            const prev = parseInt(selD.value, 10) || 1;
+            const maxD = curType === 'lunar' ? 30 : daysInSolarMonth(2024, m);
+            selD.innerHTML = '';
+            for (let d = 1; d <= maxD; d++) {
+                const opt = document.createElement('option');
+                opt.value = String(d);
+                opt.textContent = curType === 'lunar' ? lunarDayToChinese(d) : (d + '日');
+                selD.appendChild(opt);
+            }
+            selD.value = String(Math.min(prev, maxD));
+            hint.textContent = curType === 'lunar'
+                ? '农历按正（非闰）月每年自动换算公历；若选三十且当年为小月，自动按廿九计。'
+                : '公历每年固定月日；若选 2 月 29 日，平年自动按 2 月 28 日计。';
+        }
+        function fillMonthOptions() {
+            const prev = parseInt(selM.value, 10) || 1;
+            selM.innerHTML = '';
+            for (let m = 1; m <= 12; m++) {
+                const opt = document.createElement('option');
+                opt.value = String(m);
+                opt.textContent = curType === 'lunar' ? lunarMonthToChinese(m, false) : (m + '月');
+                selM.appendChild(opt);
+            }
+            selM.value = String(prev);
+            fillDayOptions();
+        }
+        btnL.onclick = function () { curType = 'lunar'; btnL.classList.add('active'); btnS.classList.remove('active'); fillMonthOptions(); };
+        btnS.onclick = function () { curType = 'solar'; btnS.classList.add('active'); btnL.classList.remove('active'); fillMonthOptions(); };
+        selM.onchange = fillDayOptions;
+        fillMonthOptions();
+
+        const actRow = document.createElement('div');
+        actRow.className = 'myday-row';
+        const btnCancel = document.createElement('button');
+        btnCancel.type = 'button'; btnCancel.className = 'myday-btn secondary'; btnCancel.textContent = '取消';
+        btnCancel.onclick = function () { festState.adding = false; renderFestivalList(); };
+        const btnSave = document.createElement('button');
+        btnSave.type = 'button'; btnSave.className = 'myday-btn primary'; btnSave.textContent = '保存';
+        btnSave.onclick = function () {
+            const item = normalizeMyDayItem({ name: nameInput.value, type: curType, m: selM.value, d: selD.value });
+            if (!item) { err.textContent = '请填写名称'; nameInput.focus(); return; }
+            const list = loadMyDays();
+            list.push(item);
+            saveMyDays(list);
+            festState.adding = false;
+            renderFestivalList();
+            refreshLunarQuickButtons();
+            renderLunarCard();
+        };
+        actRow.append(btnCancel, btnSave);
+
+        form.append(nameInput, typeRow, selRow, hint, err, actRow);
+        container.appendChild(form);
+        return nameInput;
+    }
+
+    function showFestToast(msg) {
+        const tip = document.getElementById('ptrTip');
+        if (!tip) return;
+        tip.textContent = msg;
+        tip.classList.add('show');
+        clearTimeout(window.__festTipTimer);
+        window.__festTipTimer = setTimeout(function () { tip.classList.remove('show'); }, 2800);
+    }
+
+    function copyMyDaysShareLink() {
+        const list = loadMyDays();
+        if (!list.length) return;
+        const base = location.href.split('#')[0];
+        const url = base + '#mydays=' + encodeMyDaysPayload(list);
+        const fallbackCopy = function () {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = url; ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+                document.body.appendChild(ta); ta.select();
+                const ok = document.execCommand && document.execCommand('copy');
+                ta.remove();
+                showFestToast(ok ? '已复制迁移链接，发到手机打开即可一键导入' : '复制受限，请长按地址栏或手动添加');
+            } catch (e) { showFestToast('复制受限，请手动添加'); }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+                showFestToast('已复制迁移链接，发到手机打开即可一键导入');
+            }, fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    }
+
+    function renderFestivalList() {
+        const body = document.getElementById('festBody');
+        if (!body) return;
+        body.innerHTML = '';
+
+        const bj = getBeijingTimeObj();
+        const todayMs = Date.UTC(bj.year, bj.month - 1, bj.day);
+        const myDays = loadMyDays();
+        const myCnt = document.getElementById('festMyCnt');
+        if (myCnt) myCnt.textContent = myDays.length ? String(myDays.length) : '';
+
+        const q = festState.query.toLowerCase();
+        const isYear = festState.mode === 'year';
+        const targetYear = festState.year;
+        const cat = q ? 'all' : festState.cat;
+
+        // 「我的日子」管理区（仅在「我的」分类且未搜索时显示工具栏）
+        if (cat === 'my') {
+            const tb = document.createElement('div');
+            tb.className = 'myday-toolbar';
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button'; addBtn.className = 'myday-btn primary';
+            addBtn.textContent = festState.adding ? '正在添加...' : '+ 添加重要日子';
+            addBtn.onclick = function () {
+                festState.adding = true;
+                renderFestivalList();
+                const ni = document.getElementById('myDayName');
+                if (ni) ni.focus({ preventScroll: true });
+            };
+            const shareBtn = document.createElement('button');
+            shareBtn.type = 'button'; shareBtn.className = 'myday-btn secondary';
+            shareBtn.textContent = '复制迁移链接';
+            shareBtn.disabled = myDays.length === 0;
+            shareBtn.onclick = copyMyDaysShareLink;
+            tb.append(addBtn, shareBtn);
+            body.appendChild(tb);
+            if (festState.adding) buildMyDayForm(body);
+        }
+
+        const entries = [];
+        const myEntries = [];
+
+        // 1. 解析「我的日子」
+        if (cat === 'my' || cat === 'all' || q) {
+            myDays.forEach(function (c, idx) {
+                const def = { kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d };
+                const hits = isYear ? resolveDefInYear(def, targetYear) : (function () { const h = resolveNextDef(def, bj.year, bj.month, bj.day); return h ? [h] : []; })();
+                hits.forEach(function (h) {
+                    const info = describeDateEntry(h.year, h.month, h.day, todayMs);
+                    const rule = formatMyDayRule(c) + (h.clamped ? '（当年小月/平年收敛）' : '');
+                    const hay = (c.name + ' ' + rule + ' ' + info.dateLine).toLowerCase();
+                    if (q && hay.indexOf(q) < 0) return;
+                    const item = {
+                        name: c.name, badge: '我的', badgeCls: 'b-myday',
+                        y: h.year, m: h.month, d: h.day, ms: info.ms,
+                        dateLine: info.dateLine, note: rule,
+                        relText: info.relText, relCls: info.relCls, jumpable: true, myIdx: idx
+                    };
+                    if (cat === 'my') myEntries.push(item);
+                    else entries.push(item);
+                });
+            });
+        }
+
+        // 2. 解析六类公开节日与节点
+        if (cat !== 'my') {
+            FESTIVAL_DEFS.forEach(function (def) {
+                if (cat !== 'all' && def.cats.indexOf(cat) < 0) return;
+                if (def.kind === 'tbd') {
+                    const hay = (def.name + ' ' + (def.note || '')).toLowerCase();
+                    if (q && hay.indexOf(q) < 0) return;
+                    entries.push({
+                        name: def.name, badge: '年度节点', badgeCls: '',
+                        ms: Infinity, dateLine: '', note: def.note,
+                        relText: '待公告', relCls: 'is-tbd', jumpable: false
+                    });
+                    return;
+                }
+                const hits = isYear ? resolveDefInYear(def, targetYear) : (function () { const h = resolveNextDef(def, bj.year, bj.month, bj.day); return h ? [h] : []; })();
+                hits.forEach(function (h) {
+                    const info = describeDateEntry(h.year, h.month, h.day, todayMs);
+                    let note = def.note || '';
+                    if (h.year === 2027 && def.legalKey && OFFICIAL_HOLIDAY_2027[def.legalKey]) {
+                        note = OFFICIAL_HOLIDAY_2027[def.legalKey];
+                    } else if (def.legalKey && isYear && targetYear !== 2027) {
+                        note = (def.note || '法定节假日') + '（具体调休以当年国务院通知为准）';
+                    }
+                    const isLegal = def.cats.indexOf('legal') >= 0;
+                    const badge = isLegal ? '法定' : (def.cats.indexOf('solarTerm') >= 0 ? '节气' : (def.cats.indexOf('traditional') >= 0 ? '传统' : (def.cats.indexOf('variable') >= 0 ? '可变' : (def.cats.indexOf('milestone') >= 0 ? '节点' : '公历'))));
+                    const hay = (def.name + ' ' + badge + ' ' + note + ' ' + info.dateLine).toLowerCase();
+                    if (q && hay.indexOf(q) < 0) return;
+                    entries.push({
+                        name: def.name, badge: badge, badgeCls: isLegal ? 'b-legal' : '',
+                        y: h.year, m: h.month, d: h.day, ms: info.ms,
+                        dateLine: info.dateLine, note: note,
+                        relText: info.relText, relCls: info.relCls, jumpable: true
+                    });
+                });
+            });
+        }
+
+        // 3. 2027 法定调休补班日（在法定/全部视图且涉及 2027 年或搜索命中时列出）
+        const workdayEntries = [];
+        if (cat === 'legal' || cat === 'all' || q) {
+            const show2027 = isYear ? (targetYear === 2027) : (bj.year <= 2027);
+            if (show2027) {
+                OFFICIAL_WORKDAYS_2027.forEach(function (wk) {
+                    const ms = Date.UTC(wk.year, wk.month - 1, wk.day);
+                    if (!isYear && ms < todayMs) return;
+                    const info = describeDateEntry(wk.year, wk.month, wk.day, todayMs);
+                    const hay = (wk.name + ' 补班 调休 ' + wk.note + ' ' + info.dateLine).toLowerCase();
+                    if (q && hay.indexOf(q) < 0) return;
+                    workdayEntries.push({
+                        name: wk.name, badge: '补班', badgeCls: 'b-workday',
+                        y: wk.year, m: wk.month, d: wk.day, ms: info.ms,
+                        dateLine: info.dateLine, note: wk.note,
+                        relText: info.relText, relCls: info.relCls, jumpable: true
+                    });
+                });
+            }
+        }
+
+        // 渲染「我的日子」专属列表（带两步删除确认）
+        if (cat === 'my') {
+            myEntries.sort(function (a, b) { return a.ms - b.ms; });
+            if (!myEntries.length && !festState.adding) {
+                const emp = document.createElement('div');
+                emp.className = 'fest-empty';
+                emp.textContent = q ? '没有匹配的「我的日子」' : '还没有添加重要日子。点击上方按钮添加家人生日或纪念日，支持按农历每年自动换算，仅保存在本机。';
+                body.appendChild(emp);
+            } else if (myEntries.length) {
+                const wrap = document.createElement('div');
+                wrap.className = 'fest-list';
+                myEntries.forEach(function (entry) {
+                    const row = document.createElement('div');
+                    row.className = 'myday-item-wrap';
+                    row.appendChild(buildFestItemEl(entry));
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    const confirming = festState.delIdx === entry.myIdx;
+                    del.className = 'myday-del' + (confirming ? ' confirming' : '');
+                    del.textContent = confirming ? '确认删' : '删除';
+                    del.onclick = function (e) {
+                        e.stopPropagation();
+                        if (festState.delIdx !== entry.myIdx) {
+                            festState.delIdx = entry.myIdx;
+                            renderFestivalList();
+                            return;
+                        }
+                        const next = loadMyDays();
+                        next.splice(entry.myIdx, 1);
+                        saveMyDays(next);
+                        festState.delIdx = -1;
+                        renderFestivalList();
+                        refreshLunarQuickButtons();
+                        renderLunarCard();
+                    };
+                    row.appendChild(del);
+                    wrap.appendChild(row);
+                });
+                body.appendChild(wrap);
+            }
+            const priv = document.createElement('div');
+            priv.className = 'myday-privacy-note';
+            priv.textContent = '仅存当前浏览器 localStorage，不写入公开源码；可通过「复制迁移链接」带到其他设备。';
+            body.appendChild(priv);
+            return;
+        }
+
+        entries.sort(function (a, b) { return a.ms - b.ms; });
+
+        if (!entries.length && !workdayEntries.length) {
+            const emp = document.createElement('div');
+            emp.className = 'fest-empty';
+            emp.textContent = q ? '未找到匹配的节日或节点' : '该年份区间暂无数据';
+            body.appendChild(emp);
+            return;
+        }
+
+        if (entries.length) {
+            const listEl = document.createElement('div');
+            listEl.className = 'fest-list';
+            entries.forEach(function (e) { listEl.appendChild(buildFestItemEl(e)); });
+            body.appendChild(listEl);
+        }
+
+        if (workdayEntries.length) {
+            const hd = document.createElement('div');
+            hd.className = 'fest-group-hd';
+            hd.innerHTML = '<span>2027 年法定调休补班日</span><span>国办发明电〔2026〕10号</span>';
+            body.appendChild(hd);
+            const wList = document.createElement('div');
+            wList.className = 'fest-list';
+            workdayEntries.forEach(function (e) { wList.appendChild(buildFestItemEl(e)); });
+            body.appendChild(wList);
+        }
+    }
+
+    // ---- #mydays= 链接导入（不确认不写入） ----
+    let pendingImportDays = null;
+    function checkMyDaysHashImport() {
+        const h = location.hash || '';
+        const m = /^#mydays=([A-Za-z0-9_-]+)$/.exec(h);
+        if (!m) return;
+        const decoded = decodeMyDaysPayload(m[1]);
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        if (!decoded || !decoded.length) return;
+        pendingImportDays = decoded;
+        const listEl = document.getElementById('importDaysList');
+        listEl.innerHTML = '';
+        decoded.forEach(function (c) {
+            const row = document.createElement('div');
+            row.className = 'import-row';
+            const b = document.createElement('b'); b.textContent = c.name;
+            const s = document.createElement('span'); s.textContent = formatMyDayRule(c);
+            row.append(b, s);
+            listEl.appendChild(row);
+        });
+        document.getElementById('importDaysModal').classList.add('show');
+    }
+    function cancelMyDaysImport() {
+        pendingImportDays = null;
+        document.getElementById('importDaysModal').classList.remove('show');
+    }
+    function confirmMyDaysImport() {
+        if (!pendingImportDays) return;
+        const existing = loadMyDays();
+        const sig = function (c) { return c.name + '|' + c.type + '|' + c.m + '|' + c.d; };
+        const seen = new Set(existing.map(sig));
+        let added = 0;
+        pendingImportDays.forEach(function (c) {
+            if (!seen.has(sig(c))) { existing.push(c); seen.add(sig(c)); added++; }
+        });
+        saveMyDays(existing);
+        pendingImportDays = null;
+        document.getElementById('importDaysModal').classList.remove('show');
+        refreshLunarQuickButtons();
+        renderLunarCard();
+        showFestToast(added ? ('已导入 ' + added + ' 个「我的日子」') : '这些日子已存在，未重复添加');
     }
 
     function pickSolarYear(key) { setLunarCardDate(parseInt(key, 10), lunarCardDate.month, lunarCardDate.day); }
@@ -1577,8 +2780,25 @@
         document.getElementById('lunarResultMeta').innerHTML =
             ganzhiOfLunarYear(l.year) + '年 · 属' + zodiacOfLunarYear(l.year) + '<br>公历 ' +
             s.year + '年' + pad2(s.month) + '月' + pad2(s.day) + '日 星期' + solarWeekdayCn(s.year, s.month, s.day);
+        const festHit = festivalsOnDate(s.year, s.month, s.day, loadMyDays());
+        const tagHost = document.getElementById('lunarFestivalTags');
+        if (tagHost) {
+            tagHost.innerHTML = '';
+            festHit.tags.forEach(function (t) {
+                const sp = document.createElement('span');
+                sp.className = 'lunar-fest-tag' + (t.cls ? ' ' + t.cls : '');
+                sp.textContent = t.text;
+                tagHost.appendChild(sp);
+            });
+            festHit.notes.forEach(function (nt) {
+                const div = document.createElement('div');
+                div.className = 'lunar-fest-note';
+                div.textContent = nt;
+                tagHost.appendChild(div);
+            });
+        }
         document.getElementById('lunarRangeNote').textContent =
-            '数据源：香港天文台《公曆與農曆日期對照表》 · 支持 ' + LUNAR_RANGE.minText + ' 至 ' + LUNAR_RANGE.maxText;
+            '数据源：香港天文台《公曆與農曆日期對照表》（农历与二十四节气） · 支持 ' + LUNAR_RANGE.minText + ' 至 ' + LUNAR_RANGE.maxText;
 
         refreshLunarQuickButtons();
     }
@@ -1691,10 +2911,9 @@
             unlockTimer = setTimeout(function () { if (refreshing) giveUp(); }, 10000);
         }
 
-        // 有浮层时不接管手势：日期选择弹窗、任何展开着的下拉菜单
+        // 有浮层时不接管手势：日期选择弹窗、节日弹窗、导入确认弹窗、任何展开着的下拉菜单
         function blocked() {
-            const modal = document.getElementById('datePickerModal');
-            if (modal && modal.classList.contains('show')) return true;
+            if (document.querySelector('.modal-overlay.show')) return true;
             if (document.querySelector('.select-menu.show')) return true;
             return false;
         }
@@ -2305,27 +3524,16 @@
         });
     }
 
-    // 日期弹窗：点遮罩或按 Esc 关闭（等同「取消」），以及弹窗打开时锁住背后的页面
-    function setupModalBehavior() {
-        const overlay = document.getElementById('datePickerModal');
+    // 所有弹窗遮罩（日期弹窗 / 节日选择器 / 导入确认）：点遮罩或按 Esc 关闭，以及弹窗打开时锁住背后的页面
+    function attachOverlayGuard(overlay, onClose) {
+        if (!overlay) return;
         const isOpen = () => overlay.classList.contains('show');
-
-        // 按下和抬起都落在遮罩上才算「点遮罩」：从弹窗里按下拖到外面松手（比如选字）不该关
         let downOnOverlay = false;
         overlay.addEventListener('pointerdown', e => { downOnOverlay = (e.target === overlay); });
         overlay.addEventListener('click', e => {
-            if (e.target === overlay && downOnOverlay) closeModal();
+            if (e.target === overlay && downOnOverlay) onClose();
             downOnOverlay = false;
         });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) closeModal(); });
-
-        // 遮罩本身不能滚，手指在它上面拖时浏览器会把滚动交给背后的整页——
-        // 于是隔着弹窗也能滑动主界面。这里在遮罩层拦下：只有手指下面有容器
-        // 「还能往这个方向滚」（年份下拉、矮屏上的弹窗本身）才放行，其余一律不滚。
-        // 光看「能不能滚」不够：弹窗已经滚到顶还往下拉，浏览器照样把这一下交给背后的页面
-        // （320×568 实测踩过）。而且滚动一开始，后续 touchmove 就取消不了了，所以每次都要判断。
-        // 不用「给 body 设 position:fixed」那套锁法：会让吸顶导航条跳位
-        // delta > 0 = 内容要往下滚（手指上滑 / 滚轮向下）
         function canScrollToward(el, delta) {
             for (; el && el !== overlay; el = el.parentElement) {
                 const oy = getComputedStyle(el).overflowY;
@@ -2335,8 +3543,6 @@
             }
             return false;
         }
-        // 按手指实际坐标取元素，不用 e.target：手指落在弹窗边缘外几像素时，浏览器会把触摸事件的
-        // target「吸附」到附近的按钮上，但真正决定滚谁时用的是实际坐标（落在遮罩上 → 滚整页）
         let lastY = 0, startEl = null;
         overlay.addEventListener('touchstart', e => {
             const t = e.touches[0];
@@ -2347,12 +3553,44 @@
             const y = e.touches[0].clientY;
             const delta = lastY - y;
             lastY = y;
-            if (delta === 0 || !isOpen()) return;   // 纯横向拖动不会带动页面（页面没有横向滚动）
+            if (delta === 0 || !isOpen()) return;
             if (!canScrollToward(startEl, delta)) e.preventDefault();
         }, { passive: false });
         overlay.addEventListener('wheel', e => {
             if (isOpen() && !canScrollToward(e.target, e.deltaY)) e.preventDefault();
         }, { passive: false });
+    }
+
+    function setupModalBehavior() {
+        attachOverlayGuard(document.getElementById('datePickerModal'), closeModal);
+        attachOverlayGuard(document.getElementById('festivalModal'), closeFestivalModal);
+        attachOverlayGuard(document.getElementById('importDaysModal'), cancelMyDaysImport);
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('importDaysModal').classList.contains('show')) { cancelMyDaysImport(); return; }
+            if (document.getElementById('festivalModal').classList.contains('show')) { closeFestivalModal(); return; }
+            if (document.getElementById('datePickerModal').classList.contains('show')) closeModal();
+        });
+        // 节日弹窗内输入框弹键盘时，按 visualViewport 收紧视口高度避免被键盘遮挡
+        const vv = window.visualViewport;
+        const festOverlay = document.getElementById('festivalModal');
+        const festSheet = festOverlay && festOverlay.querySelector('.fest-sheet');
+        if (vv && festOverlay && festSheet) {
+            const fitFest = () => {
+                const el = document.activeElement;
+                if (!el || !festOverlay.contains(el) || !festOverlay.classList.contains('show')) {
+                    festOverlay.style.top = festOverlay.style.height = festSheet.style.maxHeight = '';
+                    return;
+                }
+                festOverlay.style.top = vv.offsetTop + 'px';
+                festOverlay.style.height = vv.height + 'px';
+                festSheet.style.maxHeight = (vv.height * 0.90) + 'px';
+            };
+            vv.addEventListener('resize', fitFest);
+            vv.addEventListener('scroll', fitFest);
+            document.addEventListener('focusin', fitFest);
+            document.addEventListener('focusout', () => setTimeout(fitFest, 0));
+        }
     }
 
     // ---- 下拉刷新时保住已填的内容 ----
@@ -2411,6 +3649,8 @@
         setupTimeWheels();
         setupWheelKeyboard();
         setupPullToRefresh();
+        checkMyDaysHashImport();
+        window.addEventListener('hashchange', checkMyDaysHashImport);
         document.addEventListener('click', closeLunarMenus);
     };
 </script>
