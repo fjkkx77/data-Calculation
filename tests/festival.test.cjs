@@ -25,7 +25,7 @@ const ctx = { TextEncoder, TextDecoder, btoa, atob };
 vm.runInNewContext(
   lunarSlice + '\n' + festMatch[0] + '\n' +
   'this.api = { SOLAR_TERM_NAMES, solarTermDate, nthWeekdayOfMonth, FESTIVAL_DEFS, OFFICIAL_HOLIDAY_2027, OFFICIAL_WORKDAYS_2027, ' +
-  'resolveDefInYear, resolveNextDef, nextSolarTermFrom, nextUpcomingFestival, festivalsOnDate, normalizeMyDayItem, encodeMyDaysPayload, decodeMyDaysPayload, ' +
+  'resolveDefInYear, resolveNextDef, nextSolarTermFrom, nextUpcomingFestival, nextTraditionalOrTerm, nextMyDayOrLegal, festivalsOnDate, normalizeMyDayItem, encodeMyDaysPayload, decodeMyDaysPayload, ' +
   'solarToLunar, lunarToSolar, solarWeekdayCn, LUNAR_RANGE };',
   ctx
 );
@@ -100,26 +100,31 @@ test('2027 年按星期推算的可变节日与年度节点（已移除考研与
   assert.equal(api.FESTIVAL_DEFS.some((x) => x.kind === 'tbd'), false);
 });
 
-test('动态最近节日/时间点推算：覆盖全类型、我的日子优先、自动避开除夕与春节', () => {
-  // 2026-11-30 距今最近的是明天 2026-12-01 世界艾滋病日（而非只看节气的大雪）
-  const next1 = api.nextUpcomingFestival(2026, 11, 30, [], ['eve', 'spring']);
-  assert.equal(next1.name, '世界艾滋病日');
-  assert.equal(fmt(next1), '2026-12-01');
+test('上下互补动态节点分工：上=传统节日/节气，下=我的日子/法定假日（避重除夕与春节）', () => {
+  // 上方入口右侧：2026-11-30 应动态显示「大雪」(2026-12-07)，不含公历宣传纪念日
+  const top1 = api.nextTraditionalOrTerm(2026, 11, 30);
+  assert.equal(top1.name, '大雪');
+  assert.equal(fmt(top1), '2026-12-07');
+  // 过了大雪(12-08)切冬至(12-22)，过了小寒(2027-01-06)切腊八节(2027-01-15)
+  assert.equal(api.nextTraditionalOrTerm(2026, 12, 8).name, '冬至');
+  assert.equal(api.nextTraditionalOrTerm(2027, 1, 6).name, '腊八节');
 
-  // 过了 12-01、在 12-02 时，动态切换为 12-04 国家宪法日；过了 12-05 切换为 12-07 大雪
-  assert.equal(api.nextUpcomingFestival(2026, 12, 2, [], ['eve', 'spring']).name, '国家宪法日');
-  assert.equal(api.nextUpcomingFestival(2026, 12, 5, [], ['eve', 'spring']).name, '大雪');
+  // 下方第三个快捷按钮：无我的日子时，2026-11-30 动态显示下一法定节假日「元旦」(2027-01-01)
+  const botLegal = api.nextMyDayOrLegal(2026, 11, 30, [], ['eve', 'spring']);
+  assert.equal(botLegal.name, '元旦');
+  assert.equal(fmt(botLegal), '2027-01-01');
+  assert.equal(botLegal.source, 'legal');
 
-  // 同一天若有「我的日子」，优先级高于内置节日
-  const nextMy = api.nextUpcomingFestival(2026, 11, 30, [{ name: '测试纪念日', type: 'solar', m: 12, d: 1 }], ['eve', 'spring']);
-  assert.equal(nextMy.name, '测试纪念日');
-  assert.equal(nextMy.source, 'my');
+  // 有「我的日子」且早于元旦时（如 12-17 生日），动态优先显示该「我的日子」
+  const botMy = api.nextMyDayOrLegal(2026, 11, 30, [{ name: '测试生日', type: 'lunar', m: 11, d: 9 }], ['eve', 'spring']);
+  assert.equal(botMy.name, '测试生日');
+  assert.equal(fmt(botMy), '2026-12-17');
+  assert.equal(botMy.source, 'my');
 
-  // 2027-02-05 当天是除夕：不排除时返回除夕，快捷按钮排除 eve/spring 时自动顺延至下一最近节点（情人节 2027-02-14）
-  assert.equal(api.nextUpcomingFestival(2027, 2, 5, [], null).id, 'eve');
-  const skipSpring = api.nextUpcomingFestival(2027, 2, 5, [], ['eve', 'spring']);
-  assert.equal(skipSpring.name, '情人节');
-  assert.equal(fmt(skipSpring), '2027-02-14');
+  // 2027-01-02 已过元旦：法定假日中自动跳过春节(spring)，动态顺延到「清明节」(2027-04-05)
+  const botSkipSpring = api.nextMyDayOrLegal(2027, 1, 2, [], ['eve', 'spring']);
+  assert.equal(botSkipSpring.name, '清明节');
+  assert.equal(fmt(botSkipSpring), '2027-04-05');
 });
 
 test('近期模式与农历跨年边界：2026-11-29 推算下一次节日与自定义农历生日', () => {

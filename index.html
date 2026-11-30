@@ -93,6 +93,13 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        /* 全站所有按钮与可点控件禁选字、禁长按菜单、消 300ms 双击延迟（快速连点绝不触发 iOS 蓝水滴选词；结果卡与输入框照常可选可复制） */
+        button, .segment, .custom-datetime-trigger, .select-btn, .select-item, .days div, .section-nav {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
 
         body { background-color: var(--bg-color); color: var(--text-main); padding: 24px 16px; display: flex; justify-content: center; min-height: 100vh; min-height: 100dvh; }
         .container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 20px; padding-bottom: 80px; }
@@ -604,15 +611,22 @@
         .fest-sheet.is-adding .fest-head { padding-bottom: 12px; }
         .fest-sheet.is-adding .fest-topbar { margin-bottom: 0; }
 
-        /* 手机窄屏 / 键盘弹出紧凑视口：全屏贴合，消除上下灰蒙层浪费与底部背景穿模 */
+        /* 手机窄屏 / 键盘弹出紧凑视口：外层遮罩始终满屏纯色铺底（含上下 100vh absolute 延展），
+           彻底盖死 iOS 26/27 半透明键盘与工具条背后区域；仅内层 .fest-sheet 贴合 visualViewport */
         @media (max-width: 559px) {
-            #festivalModal { align-items: stretch; justify-content: stretch; background: var(--modal-bg); }
+            #festivalModal {
+                position: fixed; inset: 0; width: 100%; height: 100%;
+                align-items: stretch; justify-content: stretch;
+                background: var(--modal-bg); overflow: visible;
+            }
             #festivalModal::before, #festivalModal::after {
-                content: ""; position: fixed; left: 0; right: 0; height: 100vh; background: var(--modal-bg); pointer-events: none; z-index: -1;
+                content: ""; position: absolute; left: 0; right: 0; height: 100vh;
+                background: var(--modal-bg); pointer-events: none; z-index: 0;
             }
             #festivalModal::before { bottom: 100%; }
             #festivalModal::after { top: 100%; }
             #festivalModal .fest-sheet {
+                position: fixed; left: 0; right: 0; top: 0; z-index: 1;
                 width: 100%; max-width: none; height: 100%; max-height: 100%;
                 border-radius: 0; border: none; box-shadow: none;
                 transform: translateY(16px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -620,11 +634,15 @@
             #festivalModal.show .fest-sheet { transform: none; }
             #festivalModal .fest-head { padding-top: max(14px, env(safe-area-inset-top, 0px)); }
             #festivalModal .fest-sheet.is-searching .fest-head { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
-            #festivalModal .fest-body { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+            #festivalModal .fest-body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+            /* 全屏弹窗就位后隐藏底层主页绘制（保住占位与 scrollY），从物理层彻底杜绝 iOS 半透明键盘/工具条穿模 */
+            body.fest-fullscreen .container { visibility: hidden; }
         }
         /* 桌面宽屏但窗口/键盘高度极矮时也铺满可用高度，避免列表被压成一条缝 */
-        #festivalModal.is-compact { align-items: stretch; }
-        #festivalModal.is-compact .fest-sheet { max-height: 100%; height: 100%; border-radius: 0; border-top: none; border-bottom: none; }
+        @media (min-width: 560px) {
+            #festivalModal.is-compact { align-items: stretch; }
+            #festivalModal.is-compact .fest-sheet { max-height: 100%; height: 100%; border-radius: 0; border-top: none; border-bottom: none; }
+        }
         /* 横屏手机或极矮屏未搜索/未添加时，允许头部跟着内容区滚出视野，永不把列表锁死在 90px */
         @media (max-height: 520px) {
             .fest-sheet:not(.is-searching):not(.is-adding) { overflow-y: auto; }
@@ -666,7 +684,8 @@
         .fest-badge.b-legal { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-color); }
         .fest-badge.b-workday { background: var(--danger-bg); color: var(--danger-color); }
         .fest-badge.b-myday { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-color); }
-        .fest-date-line { font-size: 13px; color: var(--text-secondary); margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.35; }
+        .fest-date-line { font-size: 13px; color: var(--text-secondary); margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.35; display: flex; flex-wrap: wrap; column-gap: 4px; }
+        .fest-date-seg { white-space: nowrap; }
         .fest-sub-note { font-size: 12px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
         .fest-item-r { flex: none; display: flex; align-items: center; gap: 4px; }
         .fest-rel { font-size: 13px; font-weight: 700; color: var(--accent-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -701,14 +720,15 @@
         .myday-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
         .myday-err { font-size: 12px; color: var(--danger-color); font-weight: 600; }
         .myday-err:empty { display: none; }
-        .myday-item-wrap { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--hairline); }
+        .myday-item-wrap { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--hairline); }
         .myday-item-wrap:last-child { border-bottom: none; }
-        .myday-item-wrap .fest-item { border-bottom: none; flex: 1; }
+        .myday-item-wrap .fest-item { border-bottom: none; flex: 1; min-width: 0; padding-right: 2px; }
         .myday-del {
-            flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border: none; border-radius: 10px;
+            position: relative; flex: none; min-width: 38px; min-height: 44px; padding: 0 6px; border: none; border-radius: 10px;
             background: transparent; color: var(--danger-color); font-size: 13px; font-weight: 600;
             cursor: pointer; touch-action: manipulation; white-space: nowrap;
         }
+        .myday-del::after { content: ""; position: absolute; inset: 0 -3px; }
         .myday-del.confirming { background: var(--danger-bg); }
         .myday-privacy-note { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 10px; text-align: center; }
 
@@ -2084,6 +2104,55 @@
         return candidates[0];
     }
 
+    // 找 ≥ 基准日的最近一个「传统节日或二十四节气」（供入口右侧预告；同日传统节日优先于节气）
+    function nextTraditionalOrTerm(fromY, fromM, fromD) {
+        const fromMs = Date.UTC(fromY, fromM - 1, fromD);
+        const candidates = [];
+        for (let i = 0; i < FESTIVAL_DEFS.length; i++) {
+            const def = FESTIVAL_DEFS[i];
+            const isTrad = def.cats.indexOf('traditional') >= 0;
+            const isTerm = def.cats.indexOf('solarTerm') >= 0;
+            if (!isTrad && !isTerm) continue;
+            const h = resolveNextDef(def, fromY, fromM, fromD);
+            if (!h) continue;
+            const ms = Date.UTC(h.year, h.month - 1, h.day);
+            if (ms < fromMs) continue;
+            candidates.push({ id: def.id, name: def.name, year: h.year, month: h.month, day: h.day, ms: ms, prio: isTrad ? 0 : 1 });
+        }
+        if (!candidates.length) return null;
+        candidates.sort(function (a, b) { return (a.ms - b.ms) || (a.prio - b.prio); });
+        return candidates[0];
+    }
+
+    // 找 ≥ 基准日的最近一个「我的日子或法定节假日」（供第三个快捷按钮；自动排除除夕/春节，同日我的日子优先）
+    function nextMyDayOrLegal(fromY, fromM, fromD, customDays, excludeIds) {
+        const fromMs = Date.UTC(fromY, fromM - 1, fromD);
+        const skip = excludeIds ? new Set(excludeIds) : null;
+        const candidates = [];
+        const myList = customDays || [];
+        for (let i = 0; i < myList.length; i++) {
+            const c = myList[i];
+            const h = resolveNextDef({ kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d }, fromY, fromM, fromD);
+            if (h) {
+                const ms = Date.UTC(h.year, h.month - 1, h.day);
+                if (ms >= fromMs) candidates.push({ id: 'my_' + i, name: c.name, year: h.year, month: h.month, day: h.day, ms: ms, prio: 0, source: 'my' });
+            }
+        }
+        for (let i = 0; i < FESTIVAL_DEFS.length; i++) {
+            const def = FESTIVAL_DEFS[i];
+            if (def.cats.indexOf('legal') < 0) continue;
+            if (skip && skip.has(def.id)) continue;
+            const h = resolveNextDef(def, fromY, fromM, fromD);
+            if (!h) continue;
+            const ms = Date.UTC(h.year, h.month - 1, h.day);
+            if (ms < fromMs) continue;
+            candidates.push({ id: def.id, name: def.name, year: h.year, month: h.month, day: h.day, ms: ms, prio: 1, source: 'legal' });
+        }
+        if (!candidates.length) return null;
+        candidates.sort(function (a, b) { return (a.ms - b.ms) || (a.prio - b.prio); });
+        return candidates[0];
+    }
+
     // 反查某个公历日期命中的所有节日 / 节气 / 2027官方放假调休 / 自定义我的日子
     function festivalsOnDate(y, m, d, customDays) {
         const tags = [];
@@ -2201,7 +2270,7 @@
 
     function jumpToNextUpcomingFestival() {
         const bj = getBeijingTimeObj();
-        const t = nextUpcomingFestival(bj.year, bj.month, bj.day, loadMyDays(), ['eve', 'spring']);
+        const t = nextMyDayOrLegal(bj.year, bj.month, bj.day, loadMyDays(), ['eve', 'spring']);
         if (!t) return;
         setLunarCardDate(t.year, t.month, t.day);
     }
@@ -2213,8 +2282,8 @@
         document.getElementById('btnLunarEve').disabled = !nextSpringFestival('eve', bj.year, bj.month, bj.day);
         document.getElementById('btnLunarNewYear').disabled = !nextSpringFestival('day', bj.year, bj.month, bj.day);
 
-        // 第三个快捷按钮：动态取除除夕/春节外距今最近的一个节日或时间点（含「我的日子」）
-        const nextQuick = nextUpcomingFestival(bj.year, bj.month, bj.day, myDays, ['eve', 'spring']);
+        // 下方第三个快捷按钮：动态取最近一个「我的日子或法定节假日」（避开左侧除夕/春节）
+        const nextQuick = nextMyDayOrLegal(bj.year, bj.month, bj.day, myDays, ['eve', 'spring']);
         const nextBtn = document.getElementById('btnLunarNextFest');
         const nextText = document.getElementById('nextFestBtnText');
         if (nextBtn && nextText) {
@@ -2222,17 +2291,17 @@
             if (nextQuick) {
                 const rel = relativeDayText(nextQuick.year, nextQuick.month, nextQuick.day);
                 nextText.textContent = nextQuick.name;
-                nextBtn.title = '最近节日/节点：' + nextQuick.name + '（' + rel + '）';
-                nextBtn.setAttribute('aria-label', '跳转到最近节日或时间点：' + nextQuick.name + '，' + rel);
+                nextBtn.title = (nextQuick.source === 'my' ? '我的日子：' : '下一法定节假日：') + nextQuick.name + '（' + rel + '）';
+                nextBtn.setAttribute('aria-label', '跳转到最近节点：' + nextQuick.name + '，' + rel);
             } else {
                 nextText.textContent = '最近节点';
                 nextBtn.removeAttribute('title');
             }
         }
-        // 更新选择器入口右侧的「近期下一节点」预告（不排除除夕/春节，完整预告全站最近节点）
+        // 上方入口右侧预告：动态取最近一个「传统节日或二十四节气」（与下方快捷按钮上下互补）
         const preview = document.getElementById('festPickerPreview');
         if (preview) {
-            const top = nextUpcomingFestival(bj.year, bj.month, bj.day, myDays, null);
+            const top = nextTraditionalOrTerm(bj.year, bj.month, bj.day);
             if (top) {
                 preview.textContent = top.name + ' · ' + relativeDayText(top.year, top.month, top.day);
             } else {
@@ -2242,7 +2311,7 @@
     }
 
     // ---- 节日与重要节点选择器弹窗控制 ----
-    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, searching: false, delIdx: -1, scrollY: 0 };
+    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, searching: false, delIdx: -1, scrollY: 0, prevOverflow: '' };
     let fitFestViewport = function () {};
 
     function syncFestSheetMode() {
@@ -2378,17 +2447,26 @@
             festState.year = Math.min(LUNAR_MAX_YEAR, Math.max(LUNAR_MIN_YEAR, bj.year));
         }
         festState.scrollY = window.scrollY;
+        festState.prevOverflow = document.body.style.overflow;
+        if (window.innerWidth < 560) document.body.style.overflow = 'hidden';
         festState.delIdx = -1;
         festState.adding = false;
         festState.searching = !!festState.query;
         syncFestYearUI();
         syncFestSheetMode();
         renderFestivalList();
-        document.getElementById('festivalModal').classList.add('show');
+        const overlay = document.getElementById('festivalModal');
+        overlay.classList.add('show');
+        clearTimeout(festState.fsTimer);
+        festState.fsTimer = setTimeout(function () {
+            if (overlay.classList.contains('show')) document.body.classList.add('fest-fullscreen');
+        }, 180);
         fitFestViewport();
     }
 
     function closeFestivalModal() {
+        clearTimeout(festState.fsTimer);
+        document.body.classList.remove('fest-fullscreen');
         const overlay = document.getElementById('festivalModal');
         const ae = document.activeElement;
         if (ae && overlay && overlay.contains(ae) && ae.blur) ae.blur();
@@ -2402,9 +2480,10 @@
         }
         const sheet = document.getElementById('festSheet');
         if (sheet) {
-            sheet.style.maxHeight = '';
+            sheet.style.top = sheet.style.height = sheet.style.maxHeight = '';
             sheet.classList.remove('is-adding', 'is-searching');
         }
+        document.body.style.overflow = festState.prevOverflow || '';
         if (Math.abs(window.scrollY - festState.scrollY) > 1) window.scrollTo(0, festState.scrollY);
     }
 
@@ -2440,7 +2519,13 @@
         if (entry.dateLine) {
             const dl = document.createElement('div');
             dl.className = 'fest-date-line';
-            dl.textContent = entry.dateLine;
+            const segs = entry.dateLine.split(' · ');
+            segs.forEach(function (seg, idx) {
+                const sp = document.createElement('span');
+                sp.className = 'fest-date-seg';
+                sp.textContent = idx === 0 ? seg : ('· ' + seg);
+                dl.appendChild(sp);
+            });
             left.appendChild(dl);
         }
         if (entry.note) {
@@ -3759,8 +3844,8 @@
             if (document.getElementById('datePickerModal').classList.contains('show')) closeModal();
         });
 
-        // 节日弹窗：手机窄屏或弹键盘时全屏贴合 visualViewport（无上下灰边浪费、无底部穿模）；
-        // 搜索聚焦时头部自动收敛为单行搜索栏，列表滑动超过 8px 自动收键盘
+        // 节日弹窗：手机窄屏下外层遮罩始终满屏纯色铺底（严禁缩小 overlay 高度，彻底盖死 iOS 半透明键盘与工具栏背后），
+        // 仅把内层 .fest-sheet 精确贴合 visualViewport；宽屏保持居中圆角卡片
         const festOverlay = document.getElementById('festivalModal');
         const festSheet = document.getElementById('festSheet');
         const festBody = document.getElementById('festBody');
@@ -3771,7 +3856,7 @@
                 if (!festOverlay.classList.contains('show')) {
                     festOverlay.classList.remove('is-compact');
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
-                    festSheet.style.maxHeight = '';
+                    festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
                     return;
                 }
                 const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth;
@@ -3781,14 +3866,25 @@
                 const inputFocused = !!(el && festOverlay.contains(el) && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA'));
                 const compact = narrow || inputFocused || vh < 540;
                 festOverlay.classList.toggle('is-compact', compact);
-                if (compact && vv && vv.height > 0) {
+                if (narrow) {
+                    // 窄屏：外层 #festivalModal 保持全屏 inset:0 + 上下 100vh 延展实色底不动，只让 .fest-sheet 贴合 visualViewport
+                    festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
+                    if (vv && vv.height > 0) {
+                        festSheet.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
+                        festSheet.style.height = Math.round(vv.height) + 'px';
+                        festSheet.style.maxHeight = Math.round(vv.height) + 'px';
+                    } else {
+                        festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
+                    }
+                } else if (compact && vv && vv.height > 0) {
+                    festSheet.style.top = festSheet.style.height = '';
                     festOverlay.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
                     festOverlay.style.height = Math.round(vv.height) + 'px';
                     festOverlay.style.bottom = 'auto';
-                    festSheet.style.maxHeight = narrow ? '100%' : Math.round(vv.height) + 'px';
+                    festSheet.style.maxHeight = Math.round(vv.height) + 'px';
                 } else {
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
-                    festSheet.style.maxHeight = '';
+                    festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
                 }
             };
             if (window.visualViewport) {
