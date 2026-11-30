@@ -588,12 +588,6 @@
             display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; touch-action: manipulation;
         }
         .fest-search-clear[hidden] { display: none; }
-        .fest-search-cancel {
-            flex: none; min-height: 40px; padding: 0 6px; border: none; border-radius: 10px;
-            background: transparent; color: var(--accent-color); font-size: 15px; font-weight: 600;
-            cursor: pointer; touch-action: manipulation; white-space: nowrap;
-        }
-        .fest-search-cancel[hidden] { display: none; }
 
         /* 4×2 网格分类，一屏全显，零横向滚动 */
         .fest-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -608,19 +602,6 @@
         .fest-cat-cnt { font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
         .fest-cat-cnt:empty { display: none; }
 
-        /* 搜索聚焦态：仅在手机窄屏或极矮视口（存在虚拟键盘压迫空间）时在圆角卡片内部收敛为单行搜索栏，
-           让搜索结果尽量完整露出在键盘上方；桌面宽屏保持完整卡片原地搜索不跳动 */
-        @media (max-width: 559px), (max-height: 539px) {
-            .fest-sheet.is-searching .fest-topbar,
-            .fest-sheet.is-searching .fest-year-bar,
-            .fest-sheet.is-searching .fest-cats { display: none; }
-            .fest-sheet.is-searching .fest-head { padding: 12px 14px 10px; }
-            .fest-sheet.is-searching .fest-search-row { margin-bottom: 0; }
-        }
-        @media (min-width: 560px) and (min-height: 540px) {
-            .fest-search-cancel { display: none !important; }
-        }
-
         /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占内容区（保持居中圆角卡片，不上下撑满） */
         .fest-sheet.is-adding .fest-year-bar,
         .fest-sheet.is-adding .fest-search-row,
@@ -628,17 +609,17 @@
         .fest-sheet.is-adding .fest-head { padding-bottom: 12px; }
         .fest-sheet.is-adding .fest-topbar { margin-bottom: 0; }
 
-        /* 手机窄屏：保持原本居中圆角卡片（86% 稳定高度，不随搜索结果变少或切换「添加」而塌缩下掉、也不上下撑满），
-           键盘弹起时直接悬浮在完整居中卡片与遮罩之上，仅给列表底部补足键盘遮挡高度以便末项滚出键盘上方 */
+        /* 手机窄屏：保持原本居中圆角卡片（86% 稳定高度，弹键盘前后卡片本身与头部零变化、绝不裁剪/隐藏元素），
+           键盘直接浮在完整居中卡片与遮罩之上，仅给列表底部补足键盘遮挡高度以便末项滚出键盘上方 */
         @media (max-width: 559px) {
             #festivalModal .fest-sheet { height: 86%; }
             #festivalModal .fest-body { padding-bottom: calc(16px + var(--fest-kb, 0px)); }
         }
-        /* 横屏手机或极矮屏未搜索/未添加时，允许头部跟着内容区滚出视野，永不把列表锁死在 90px */
+        /* 横屏手机或极矮屏非添加态，允许头部跟着内容区滚出视野 */
         @media (max-height: 520px) {
-            .fest-sheet:not(.is-searching):not(.is-adding) { overflow-y: auto; }
-            .fest-sheet:not(.is-searching):not(.is-adding) .fest-head { position: static; }
-            .fest-sheet:not(.is-searching):not(.is-adding) .fest-body { flex: none; overflow-y: visible; }
+            .fest-sheet:not(.is-adding) { overflow-y: auto; }
+            .fest-sheet:not(.is-adding) .fest-head { position: static; }
+            .fest-sheet:not(.is-adding) .fest-body { flex: none; overflow-y: visible; }
         }
 
         @media (max-width: 22.5rem) {
@@ -1205,7 +1186,6 @@
                     <input type="search" class="fest-search" id="festSearchInput" enterkeyhint="search" placeholder="搜索节日、节气、我的日子" oninput="onFestSearchInput()">
                     <button type="button" class="fest-search-clear" id="festSearchClear" hidden onmousedown="event.preventDefault()" onclick="clearFestSearch()" aria-label="清空搜索">×</button>
                 </div>
-                <button type="button" class="fest-search-cancel" id="festSearchCancel" hidden onmousedown="event.preventDefault()" onclick="cancelFestSearch()">取消</button>
             </div>
 
             <div class="fest-cats" id="festCats" role="tablist" aria-label="节日分类">
@@ -2302,22 +2282,18 @@
     }
 
     // ---- 节日与重要节点选择器弹窗控制 ----
-    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, searching: false, delIdx: -1, scrollY: 0, prevOverflow: '' };
+    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, delIdx: -1, scrollY: 0, prevOverflow: '' };
     let fitFestViewport = function () {};
 
     function syncFestSheetMode() {
         const sheet = document.getElementById('festSheet');
         const backBtn = document.getElementById('festBackBtn');
         const titleEl = document.getElementById('festModalTitle');
-        const cancelBtn = document.getElementById('festSearchCancel');
         if (!sheet) return;
         const adding = !!festState.adding;
-        const searching = !adding && (!!festState.searching || !!festState.query);
         sheet.classList.toggle('is-adding', adding);
-        sheet.classList.toggle('is-searching', searching);
         if (backBtn) backBtn.hidden = !adding;
         if (titleEl) titleEl.textContent = adding ? '添加重要日子' : '节日与重要节点';
-        if (cancelBtn) cancelBtn.hidden = !searching;
         fitFestViewport();
     }
 
@@ -2326,17 +2302,6 @@
         const ae = document.activeElement;
         if (ae && ae.blur) ae.blur();
         festState.adding = false;
-        syncFestSheetMode();
-        renderFestivalList();
-    }
-
-    function cancelFestSearch() {
-        const inp = document.getElementById('festSearchInput');
-        if (inp) { inp.value = ''; inp.blur(); }
-        festState.query = '';
-        festState.searching = false;
-        const clr = document.getElementById('festSearchClear');
-        if (clr) clr.hidden = true;
         syncFestSheetMode();
         renderFestivalList();
     }
@@ -2442,7 +2407,6 @@
         if (window.innerWidth < 560) document.body.style.overflow = 'hidden';
         festState.delIdx = -1;
         festState.adding = false;
-        festState.searching = !!festState.query;
         syncFestYearUI();
         syncFestSheetMode();
         renderFestivalList();
@@ -2458,7 +2422,6 @@
         closeFestYearMenu();
         festState.delIdx = -1;
         festState.adding = false;
-        festState.searching = false;
         if (overlay) {
             overlay.classList.remove('show', 'is-compact');
             overlay.style.top = overlay.style.height = overlay.style.bottom = '';
@@ -2467,7 +2430,7 @@
         if (sheet) {
             sheet.style.top = sheet.style.height = sheet.style.maxHeight = '';
             sheet.style.removeProperty('--fest-kb');
-            sheet.classList.remove('is-adding', 'is-searching');
+            sheet.classList.remove('is-adding');
         }
         document.body.style.overflow = festState.prevOverflow || '';
         if (Math.abs(window.scrollY - festState.scrollY) > 1) window.scrollTo(0, festState.scrollY);
@@ -3823,7 +3786,7 @@
             if (document.getElementById('importDaysModal').classList.contains('show')) { cancelMyDaysImport(); return; }
             if (document.getElementById('festivalModal').classList.contains('show')) {
                 if (festState.adding) { exitMyDayAdd(); return; }
-                if (festState.searching || festState.query) { cancelFestSearch(); return; }
+                if (festState.query) { clearFestSearch(); return; }
                 closeFestivalModal();
                 return;
             }
@@ -3884,26 +3847,7 @@
             document.addEventListener('focusout', () => setTimeout(fitFestViewport, 60));
 
             if (searchInput) {
-                const enterSearch = () => {
-                    if (festState.adding) return;
-                    if (!festState.searching) {
-                        festState.searching = true;
-                        syncFestSheetMode();
-                    } else {
-                        fitFestViewport();
-                    }
-                };
-                searchInput.addEventListener('focus', enterSearch);
-                searchInput.addEventListener('click', enterSearch);
-                searchInput.addEventListener('blur', () => {
-                    setTimeout(() => {
-                        if (!festOverlay.classList.contains('show')) return;
-                        if (document.activeElement !== searchInput && !festState.query) {
-                            festState.searching = false;
-                            syncFestSheetMode();
-                        }
-                    }, 80);
-                });
+                searchInput.addEventListener('focus', fitFestViewport);
                 searchInput.addEventListener('keydown', e => {
                     if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
                         e.preventDefault();
@@ -3946,7 +3890,7 @@
             { sel: '.select-item, .fest-item', flat: true },
             { sel: '.custom-datetime-trigger', card: true, k: 0.75, glow: true },
             { sel: '.days div:not(.empty)', glow: true, inner: 'span' },
-            { sel: '.nav-item, .btn-section-reset, .btn-half, .segment, .stepper-btn, .select-btn, .btn-festival-picker, .btn-lunar-quick, .btn-today-modal, .dp-arw, .btn-time-now, .btn-time-zero, .picker-btn, .fest-close, .fest-back, .fest-mode-btn, .fest-yr-step, .fest-cat, .fest-search-clear, .fest-search-cancel, .myday-btn, .myday-del, button', glow: true }
+            { sel: '.nav-item, .btn-section-reset, .btn-half, .segment, .stepper-btn, .select-btn, .btn-festival-picker, .btn-lunar-quick, .btn-today-modal, .dp-arw, .btn-time-now, .btn-time-zero, .picker-btn, .fest-close, .fest-back, .fest-mode-btn, .fest-yr-step, .fest-cat, .fest-search-clear, .myday-btn, .myday-del, button', glow: true }
         ];
         const PRESS_ALL = PRESS_TIERS.map(t => t.sel).join(', ');
         const PRESS_SLOP = 10;
