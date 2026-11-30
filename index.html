@@ -60,6 +60,9 @@
             --nav-idle: #636368;
             /* 药丸光晕要跟随主色，CSS 算不出 hex 的 rgba，所以另存一份通道值 */
             --accent-rgb: 0, 122, 255;
+            /* 按钮按压反馈（移植自日程卡片 v3）：列表项瞬时底色 + 无缩放/减弱动态时的压暗系数 */
+            --press-bg: rgba(16, 24, 40, 0.08);
+            --press-dim: 0.93;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -84,6 +87,8 @@
                 --scrollbar-thumb: rgba(255, 255, 255, 0.25);
                 --nav-idle: #B8B8BE;
                 --accent-rgb: 10, 132, 255;
+                --press-bg: rgba(255, 255, 255, 0.12);
+                --press-dim: 1.14;
             }
         }
 
@@ -139,18 +144,16 @@
 
         .input-label { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 8px; display: block; }
         
-        .custom-datetime-trigger { container-type: inline-size; width: 100%; padding: 16px; font-size: 18px; font-weight: 600; border-radius: 14px; background-color: var(--input-bg); color: var(--text-main); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: opacity 0.2s; }
-        .custom-datetime-trigger:active { opacity: 0.7; }
+        .custom-datetime-trigger { container-type: inline-size; width: 100%; padding: 16px; font-size: 18px; font-weight: 600; border-radius: 14px; background-color: var(--input-bg); color: var(--text-main); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; touch-action: manipulation; transition: background-color 0.2s; }
         /* 同结果卡片：日期时间始终一行。可用宽度 = 框宽减图标和间距（28px），一行约 13.3 字宽 */
         .custom-datetime-trigger .dt-text { min-width: 0; white-space: nowrap; font-size: min(18px, calc((100cqi - 28px) / 13.3)); font-variant-numeric: tabular-nums; }
         .custom-datetime-trigger .dt-sub { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
         .placeholder { color: var(--text-secondary); font-weight: 400; }
 
         .action-row { display: flex; gap: 12px; }
-        .btn-half { flex: 1; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; transition: background-color 0.2s; }
+        .btn-half { flex: 1; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; touch-action: manipulation; display: flex; justify-content: center; align-items: center; gap: 6px; transition: background-color 0.2s; }
         .btn-clear { background-color: var(--danger-bg); color: var(--danger-color); }
         .btn-now { background-color: rgba(0, 122, 255, 0.1); color: var(--accent-color); }
-        .btn-half:active { filter: brightness(0.9); }
 
         .segmented-control { display: flex; background-color: var(--segment-bg); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
         .segment { flex: 1; text-align: center; padding: 10px 0; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 10px; color: var(--text-secondary); transition: all 0.25s; }
@@ -455,7 +458,7 @@
         .lunar-meta { font-size: 15px; color: var(--text-secondary); margin-top: 4px; line-height: 20px; }
         .lunar-note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 12px; line-height: 1.5; }
 
-        /* 节日与重要节点选择器入口 + 三个高频快捷跳转（除夕 / 春节 / 下一节气） */
+        /* 节日与重要节点选择器入口 + 三个快捷跳转（除夕 / 春节 / 动态最近节日或节点） */
         .btn-festival-picker {
             width: 100%; min-height: 44px; margin-top: 14px; padding: 10px 14px;
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -463,7 +466,6 @@
             border: none; border-radius: 14px; cursor: pointer; touch-action: manipulation;
             transition: background-color 0.2s, opacity 0.2s;
         }
-        .btn-festival-picker:active { background-color: rgba(var(--accent-rgb), 0.18); }
         .fp-left { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; flex: none; }
         .fp-left svg { width: 17px; height: 17px; flex: none; display: block; }
         .fp-right { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
@@ -472,13 +474,14 @@
 
         .lunar-quick { display: flex; gap: 8px; margin-top: 8px; }
         .btn-lunar-quick {
-            flex: 1; min-width: 0; min-height: 44px; padding: 0 6px;
+            flex: 0.85 1 0; min-width: 0; min-height: 44px; padding: 0 8px;
             display: flex; align-items: center; justify-content: center; gap: 5px;
             background-color: rgba(142, 142, 147, 0.15); color: var(--accent-color); border: none;
             border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap;
             cursor: pointer; touch-action: manipulation; transition: background-color 0.2s, opacity 0.2s;
         }
-        .btn-lunar-quick:active { background-color: rgba(142, 142, 147, 0.28); }
+        .btn-lunar-quick.is-next { flex: 1.45 1 0; padding: 0 10px; }
+        .btn-lunar-quick .lq-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .btn-lunar-quick:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-lunar-quick svg { width: 14px; height: 14px; flex: none; display: block; }
 
@@ -496,8 +499,11 @@
         .lunar-fest-note { width: 100%; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 
         /* ================= 节日与重要节点选择器弹窗 ================= */
+        /* 宽屏居中浮卡；窄屏（≤559px）与键盘/矮视口时全屏贴合 visualViewport，上下垫同色底防止 iOS 半透明键盘穿透露主页 */
+        #festivalModal { padding: 0; }
         .fest-sheet {
-            width: min(92vw, 420px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden;
+            position: relative;
+            width: min(92vw, 440px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden;
             background: var(--modal-bg); border-radius: 24px; border: 1px solid var(--dropdown-border);
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
             transform: scale(0.95); transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -505,14 +511,22 @@
         .modal-overlay.show .fest-sheet { transform: scale(1); }
         .fest-head { flex: none; padding: 14px 16px 10px; border-bottom: 1px solid var(--hairline); background: var(--modal-bg); }
         .fest-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-        .fest-title { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; }
+        .fest-top-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .fest-back {
+            display: inline-flex; align-items: center; gap: 2px; min-height: 34px; padding: 0 8px 0 4px; margin-left: -4px;
+            border: none; border-radius: 10px; background: rgba(var(--accent-rgb), 0.10); color: var(--accent-color);
+            font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; position: relative;
+        }
+        .fest-back::after { content: ""; position: absolute; inset: -5px 0; }
+        .fest-back[hidden] { display: none; }
+        .fest-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+        .fest-title { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .fest-close {
-            position: relative; width: 32px; height: 32px; border: none; border-radius: 50%;
+            position: relative; flex: none; width: 32px; height: 32px; border: none; border-radius: 50%;
             background: rgba(142, 142, 147, 0.16); color: var(--text-secondary);
             display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation;
         }
         .fest-close::after { content: ""; position: absolute; inset: -6px; }
-        .fest-close:active { background: rgba(142, 142, 147, 0.28); }
         .fest-close svg { width: 16px; height: 16px; display: block; }
 
         .fest-year-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -533,28 +547,35 @@
             cursor: pointer; touch-action: manipulation; position: relative;
         }
         .fest-yr-step::after { content: ""; position: absolute; inset: -5px 0; }
-        .fest-yr-step:active { background: var(--segment-bg); }
         .fest-yr-step:disabled { opacity: 0.35; cursor: not-allowed; }
         .fest-yr-step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
         .fest-yr-select .select-btn { min-height: 34px; padding: 0 10px; font-size: 15px; border-radius: 10px; }
         .fest-yr-select .select-menu { left: auto; right: 0; min-width: 104px; z-index: 110; }
         .fest-mode-hint { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 
-        .fest-search-wrap { position: relative; margin-bottom: 10px; }
+        .fest-search-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .fest-search-wrap { position: relative; flex: 1; min-width: 0; }
         .fest-search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-secondary); pointer-events: none; }
         .fest-search {
             width: 100%; height: 40px; padding: 0 36px 0 34px; border: none; border-radius: 12px;
             background: var(--input-bg); color: var(--text-main); font-size: 16px; font-weight: 500; outline: none;
             -webkit-appearance: none; appearance: none;
         }
+        .fest-search::-webkit-search-cancel-button { display: none; }
         .fest-search:focus { box-shadow: 0 0 0 2px var(--accent-color); }
         .fest-search::placeholder { color: var(--text-secondary); font-weight: 400; }
         .fest-search-clear {
             position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px;
             border: none; border-radius: 50%; background: rgba(142, 142, 147, 0.22); color: var(--text-main);
-            display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; touch-action: manipulation;
         }
         .fest-search-clear[hidden] { display: none; }
+        .fest-search-cancel {
+            flex: none; min-height: 40px; padding: 0 6px; border: none; border-radius: 10px;
+            background: transparent; color: var(--accent-color); font-size: 15px; font-weight: 600;
+            cursor: pointer; touch-action: manipulation; white-space: nowrap;
+        }
+        .fest-search-cancel[hidden] { display: none; }
 
         /* 4×2 网格分类，一屏全显，零横向滚动 */
         .fest-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -566,14 +587,59 @@
             cursor: pointer; touch-action: manipulation; transition: background-color 0.2s, color 0.2s;
         }
         .fest-cat.active { background: var(--accent-color); color: #FFFFFF; }
-        .fest-cat:not(.active):active { background: var(--segment-bg); }
         .fest-cat-cnt { font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
         .fest-cat-cnt:empty { display: none; }
+
+        /* 搜索聚焦态（键盘弹出或正在搜索）：头部自动收敛为单行搜索栏，把 85%+ 可见区留给结果列表 */
+        .fest-sheet.is-searching .fest-topbar,
+        .fest-sheet.is-searching .fest-year-bar,
+        .fest-sheet.is-searching .fest-cats { display: none; }
+        .fest-sheet.is-searching .fest-head { padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px; }
+        .fest-sheet.is-searching .fest-search-row { margin-bottom: 0; }
+
+        /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占全部内容区，弹键盘绝不被压扁 */
+        .fest-sheet.is-adding .fest-year-bar,
+        .fest-sheet.is-adding .fest-search-row,
+        .fest-sheet.is-adding .fest-cats { display: none; }
+        .fest-sheet.is-adding .fest-head { padding-bottom: 12px; }
+        .fest-sheet.is-adding .fest-topbar { margin-bottom: 0; }
+
+        /* 手机窄屏 / 键盘弹出紧凑视口：全屏贴合，消除上下灰蒙层浪费与底部背景穿模 */
+        @media (max-width: 559px) {
+            #festivalModal { align-items: stretch; justify-content: stretch; background: var(--modal-bg); }
+            #festivalModal::before, #festivalModal::after {
+                content: ""; position: fixed; left: 0; right: 0; height: 100vh; background: var(--modal-bg); pointer-events: none; z-index: -1;
+            }
+            #festivalModal::before { bottom: 100%; }
+            #festivalModal::after { top: 100%; }
+            #festivalModal .fest-sheet {
+                width: 100%; max-width: none; height: 100%; max-height: 100%;
+                border-radius: 0; border: none; box-shadow: none;
+                transform: translateY(16px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            #festivalModal.show .fest-sheet { transform: none; }
+            #festivalModal .fest-head { padding-top: max(14px, env(safe-area-inset-top, 0px)); }
+            #festivalModal .fest-sheet.is-searching .fest-head { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+            #festivalModal .fest-body { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+        }
+        /* 桌面宽屏但窗口/键盘高度极矮时也铺满可用高度，避免列表被压成一条缝 */
+        #festivalModal.is-compact { align-items: stretch; }
+        #festivalModal.is-compact .fest-sheet { max-height: 100%; height: 100%; border-radius: 0; border-top: none; border-bottom: none; }
+        /* 横屏手机或极矮屏未搜索/未添加时，允许头部跟着内容区滚出视野，永不把列表锁死在 90px */
+        @media (max-height: 520px) {
+            .fest-sheet:not(.is-searching):not(.is-adding) { overflow-y: auto; }
+            .fest-sheet:not(.is-searching):not(.is-adding) .fest-head { position: static; }
+            .fest-sheet:not(.is-searching):not(.is-adding) .fest-body { flex: none; overflow-y: visible; }
+        }
 
         @media (max-width: 22.5rem) {
             .btn-festival-picker { padding: 10px 10px; gap: 6px; }
             .fp-left { font-size: 14px; gap: 6px; }
             .fp-right { font-size: 12px; }
+            .lunar-quick { gap: 6px; }
+            .btn-lunar-quick { flex: 0.72 1 0; padding: 0 4px; font-size: 13px; gap: 3px; }
+            .btn-lunar-quick.is-next { flex: 1.56 1 0; padding: 0 6px; }
+            .btn-lunar-quick svg { width: 13px; height: 13px; }
         }
 
         .fest-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 16px 16px; }
@@ -585,14 +651,11 @@
         .fest-list { display: flex; flex-direction: column; }
         .fest-item {
             width: 100%; text-align: left; border: none; background: transparent; color: var(--text-main);
-            padding: 11px 4px; min-height: 54px; border-bottom: 1px solid var(--hairline);
+            padding: 11px 6px; min-height: 54px; border-bottom: 1px solid var(--hairline); border-radius: 10px;
             display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            cursor: pointer; touch-action: manipulation; transition: background-color 0.15s;
+            cursor: pointer; touch-action: manipulation; transition: background-color 0.22s ease;
         }
         .fest-item:last-child { border-bottom: none; }
-        .fest-item:active { background: var(--input-bg); border-radius: 10px; }
-        .fest-item.is-static { cursor: default; }
-        .fest-item.is-static:active { background: transparent; }
         .fest-item-l { flex: 1; min-width: 0; }
         .fest-item-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .fest-name { font-size: 15px; font-weight: 700; color: var(--text-main); line-height: 1.3; }
@@ -608,7 +671,6 @@
         .fest-item-r { flex: none; display: flex; align-items: center; gap: 4px; }
         .fest-rel { font-size: 13px; font-weight: 700; color: var(--accent-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
         .fest-rel.is-past { color: var(--text-secondary); font-weight: 500; }
-        .fest-rel.is-tbd { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
         .fest-empty { text-align: center; padding: 28px 12px; font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
 
         /* 我的日子（本地存储 + 迁移链接） */
@@ -620,11 +682,10 @@
         }
         .myday-btn.primary { background: var(--accent-color); color: #FFFFFF; }
         .myday-btn.secondary { background: var(--input-bg); color: var(--accent-color); }
-        .myday-btn:active { filter: brightness(0.92); }
         .myday-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .myday-form {
-            background: var(--input-bg); border-radius: 14px; padding: 12px; margin-bottom: 12px;
-            display: flex; flex-direction: column; gap: 10px;
+            background: var(--input-bg); border-radius: 14px; padding: 14px; margin: 4px 0 12px;
+            display: flex; flex-direction: column; gap: 12px;
         }
         .myday-form[hidden] { display: none; }
         .myday-input {
@@ -669,8 +730,26 @@
         .import-row span { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
         .import-actions { display: flex; gap: 10px; }
 
+        /* ================= 全站按钮交互动效（移植自日程卡片 v3：iOS 26 液态玻璃放大 + 指尖光晕 + 弹簧回弹） ================= */
+        .press-glow {
+            background-image: radial-gradient(
+                circle at var(--pg-x, 50%) var(--pg-y, 50%),
+                rgba(var(--pg-rgb, 255, 255, 255), calc(var(--pg-a) * var(--pg-max, 0.4))) 0%,
+                rgba(var(--pg-rgb, 255, 255, 255), 0) var(--pg-r)
+            ) !important;
+        }
+        .press-dim { filter: brightness(var(--press-dim)); }
+        .select-item { transition: background-color 0.22s ease; }
+        .select-item.is-press, .fest-item.is-press { background-color: var(--press-bg) !important; transition: none !important; }
+        @media (hover: hover) {
+            .select-item:hover, .fest-item:hover { background-color: var(--input-bg); }
+            .btn-festival-picker:hover { background-color: rgba(var(--accent-rgb), 0.15); }
+            .btn-lunar-quick:not(:disabled):hover { background-color: rgba(142, 142, 147, 0.22); }
+            .btn-section-reset:hover { background-color: rgba(142, 142, 147, 0.22); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-            .fest-sheet, .modal-overlay.show .fest-sheet { transform: none; transition: none; }
+            .fest-sheet, .modal-overlay.show .fest-sheet, #festivalModal .fest-sheet, #festivalModal.show .fest-sheet { transform: none; transition: none; }
         }
 
         /* 极窄屏（320~360）：只把尺寸压紧，不改成堆叠形态，让农历那一行仍然排得下 */
@@ -945,15 +1024,15 @@
         <div class="lunar-quick">
             <button type="button" class="btn-lunar-quick" id="btnLunarEve" onclick="jumpToSpringFestival('eve')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                除夕
+                <span class="lq-label">除夕</span>
             </button>
             <button type="button" class="btn-lunar-quick" id="btnLunarNewYear" onclick="jumpToSpringFestival('day')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                春节
+                <span class="lq-label">春节</span>
             </button>
-            <button type="button" class="btn-lunar-quick" id="btnLunarNextTerm" onclick="jumpToNextSolarTerm()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
-                <span id="nextTermBtnText">节气</span>
+            <button type="button" class="btn-lunar-quick is-next" id="btnLunarNextFest" onclick="jumpToNextUpcomingFestival()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+                <span class="lq-label" id="nextFestBtnText">最近节点</span>
             </button>
         </div>
 
@@ -1078,10 +1157,16 @@
 </div>
 
 <div class="modal-overlay" id="festivalModal" aria-modal="true" role="dialog" aria-labelledby="festModalTitle">
-    <div class="fest-sheet" onclick="closeFestYearMenu()">
+    <div class="fest-sheet" id="festSheet" onclick="closeFestYearMenu()">
         <div class="fest-head">
             <div class="fest-topbar">
-                <div class="fest-title" id="festModalTitle">节日与重要节点</div>
+                <div class="fest-top-left">
+                    <button type="button" class="fest-back" id="festBackBtn" hidden onclick="exitMyDayAdd()" aria-label="返回列表">
+                        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                        <span>返回</span>
+                    </button>
+                    <div class="fest-title" id="festModalTitle">节日与重要节点</div>
+                </div>
                 <button type="button" class="fest-close" onclick="closeFestivalModal()" aria-label="关闭">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
@@ -1103,10 +1188,13 @@
                 </div>
             </div>
 
-            <div class="fest-search-wrap">
-                <svg class="fest-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
-                <input type="search" class="fest-search" id="festSearchInput" placeholder="搜索节日、节气、我的日子" oninput="onFestSearchInput()">
-                <button type="button" class="fest-search-clear" id="festSearchClear" hidden onclick="clearFestSearch()" aria-label="清空搜索">×</button>
+            <div class="fest-search-row">
+                <div class="fest-search-wrap">
+                    <svg class="fest-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
+                    <input type="search" class="fest-search" id="festSearchInput" enterkeyhint="search" placeholder="搜索节日、节气、我的日子" oninput="onFestSearchInput()">
+                    <button type="button" class="fest-search-clear" id="festSearchClear" hidden onmousedown="event.preventDefault()" onclick="clearFestSearch()" aria-label="清空搜索">×</button>
+                </div>
+                <button type="button" class="fest-search-cancel" id="festSearchCancel" hidden onmousedown="event.preventDefault()" onclick="cancelFestSearch()">取消</button>
             </div>
 
             <div class="fest-cats" id="festCats" role="tablist" aria-label="节日分类">
@@ -1873,9 +1961,7 @@
         // 重要年度时间节点
         { id: 'gaokao', name: '全国普通高考', cats: ['milestone'], kind: 'solar', m: 6, d: 7, note: '常规 6月7日—8日（部分省份延至 9—10日），以省考试院为准' },
         { id: 'double11', name: '双十一购物节', cats: ['milestone'], kind: 'solar', m: 11, d: 11, note: '商业营销节点' },
-        { id: 'double12', name: '双十二购物节', cats: ['milestone'], kind: 'solar', m: 12, d: 12, note: '商业营销节点' },
-        { id: 'kaoyan', name: '全国硕士研究生招生考试（考研）', cats: ['milestone'], kind: 'tbd', note: '通常为 12 月倒数第二个周末；具体日期以教育部及研招网当年公告为准（不提前推定）' },
-        { id: 'guokao', name: '国家公务员考试（国考）笔试', cats: ['milestone'], kind: 'tbd', note: '通常为 11 月底周日；2027 年度笔试于 2026-11-29 举行，下一周期以国家公务员局公告为准' }
+        { id: 'double12', name: '双十二购物节', cats: ['milestone'], kind: 'solar', m: 12, d: 12, note: '商业营销节点' }
     ].concat(SOLAR_TERM_NAMES.map(function (name, idx) {
         const cats = ['solarTerm'];
         let legalKey = null;
@@ -1901,7 +1987,6 @@
 
     // 在指定公历年内解析某个节日/自定义项的所有命中日期（农历跨公历年时扫描 ly ∈ [year-1..year+1]，避免漏掉腊八/小年/除夕/冬月生日）
     function resolveDefInYear(def, year) {
-        if (def.kind === 'tbd') return [];
         if (def.kind === 'solar') {
             const d = Math.min(def.d, daysInSolarMonth(year, def.m));
             if (!inLunarRange(year, def.m, d)) return [];
@@ -1939,7 +2024,6 @@
 
     // 查找 ≥ 基准日（北京时间今天）的最近一次命中日期
     function resolveNextDef(def, fromY, fromM, fromD) {
-        if (def.kind === 'tbd') return null;
         const fromMs = Date.UTC(fromY, fromM - 1, fromD);
         for (let y = fromY; y <= LUNAR_RANGE.maxYear; y++) {
             const hits = resolveDefInYear(def, y);
@@ -1964,6 +2048,40 @@
             }
         }
         return null;
+    }
+
+    // 找 ≥ 基准日的最近一个节日或重要时间点（覆盖「我的日子」+ 全站全部公开节日/节气/节点）
+    // excludeIds 可用于快捷栏跳过已固定展示的除夕/春节，避免按钮重复；同日按「我的 > 法定 > 传统 > 节气 > 节点 > 可变 > 公历」择优
+    function nextUpcomingFestival(fromY, fromM, fromD, customDays, excludeIds) {
+        const fromMs = Date.UTC(fromY, fromM - 1, fromD);
+        const skip = excludeIds ? new Set(excludeIds) : null;
+        const candidates = [];
+        const myList = customDays || [];
+        for (let i = 0; i < myList.length; i++) {
+            const c = myList[i];
+            const h = resolveNextDef({ kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d }, fromY, fromM, fromD);
+            if (h) {
+                const ms = Date.UTC(h.year, h.month - 1, h.day);
+                if (ms >= fromMs) candidates.push({ id: 'my_' + i, name: c.name, year: h.year, month: h.month, day: h.day, ms: ms, prio: 0, source: 'my' });
+            }
+        }
+        for (let i = 0; i < FESTIVAL_DEFS.length; i++) {
+            const def = FESTIVAL_DEFS[i];
+            if (skip && skip.has(def.id)) continue;
+            const h = resolveNextDef(def, fromY, fromM, fromD);
+            if (!h) continue;
+            const ms = Date.UTC(h.year, h.month - 1, h.day);
+            if (ms < fromMs) continue;
+            const prio = def.cats.indexOf('legal') >= 0 ? 1
+                : def.cats.indexOf('traditional') >= 0 ? 2
+                : def.cats.indexOf('solarTerm') >= 0 ? 3
+                : def.cats.indexOf('milestone') >= 0 ? 4
+                : def.cats.indexOf('variable') >= 0 ? 5 : 6;
+            candidates.push({ id: def.id, name: def.name, year: h.year, month: h.month, day: h.day, ms: ms, prio: prio, source: 'builtin' });
+        }
+        if (!candidates.length) return null;
+        candidates.sort(function (a, b) { return (a.ms - b.ms) || (a.prio - b.prio); });
+        return candidates[0];
     }
 
     // 反查某个公历日期命中的所有节日 / 节气 / 2027官方放假调休 / 自定义我的日子
@@ -2081,9 +2199,9 @@
             : '每年公历' + c.m + '月' + c.d + '日';
     }
 
-    function jumpToNextSolarTerm() {
+    function jumpToNextUpcomingFestival() {
         const bj = getBeijingTimeObj();
-        const t = nextSolarTermFrom(bj.year, bj.month, bj.day);
+        const t = nextUpcomingFestival(bj.year, bj.month, bj.day, loadMyDays(), ['eve', 'spring']);
         if (!t) return;
         setLunarCardDate(t.year, t.month, t.day);
     }
@@ -2091,35 +2209,32 @@
     // 可用性只取决于「今天」，但仍挂在每次渲染上：页面跨年放着不关也不会算错
     function refreshLunarQuickButtons() {
         const bj = getBeijingTimeObj();
+        const myDays = loadMyDays();
         document.getElementById('btnLunarEve').disabled = !nextSpringFestival('eve', bj.year, bj.month, bj.day);
         document.getElementById('btnLunarNewYear').disabled = !nextSpringFestival('day', bj.year, bj.month, bj.day);
-        const nt = nextSolarTermFrom(bj.year, bj.month, bj.day);
-        const termBtn = document.getElementById('btnLunarNextTerm');
-        const termText = document.getElementById('nextTermBtnText');
-        if (termBtn && termText) {
-            termBtn.disabled = !nt;
-            termText.textContent = nt ? nt.name : '节气';
+
+        // 第三个快捷按钮：动态取除除夕/春节外距今最近的一个节日或时间点（含「我的日子」）
+        const nextQuick = nextUpcomingFestival(bj.year, bj.month, bj.day, myDays, ['eve', 'spring']);
+        const nextBtn = document.getElementById('btnLunarNextFest');
+        const nextText = document.getElementById('nextFestBtnText');
+        if (nextBtn && nextText) {
+            nextBtn.disabled = !nextQuick;
+            if (nextQuick) {
+                const rel = relativeDayText(nextQuick.year, nextQuick.month, nextQuick.day);
+                nextText.textContent = nextQuick.name;
+                nextBtn.title = '最近节日/节点：' + nextQuick.name + '（' + rel + '）';
+                nextBtn.setAttribute('aria-label', '跳转到最近节日或时间点：' + nextQuick.name + '，' + rel);
+            } else {
+                nextText.textContent = '最近节点';
+                nextBtn.removeAttribute('title');
+            }
         }
-        // 更新选择器入口右侧的「近期下一节点」预告
+        // 更新选择器入口右侧的「近期下一节点」预告（不排除除夕/春节，完整预告全站最近节点）
         const preview = document.getElementById('festPickerPreview');
         if (preview) {
-            const myDays = loadMyDays();
-            const candidates = [];
-            const fromMs = Date.UTC(bj.year, bj.month - 1, bj.day);
-            myDays.forEach(function (c) {
-                const h = resolveNextDef({ kind: c.type === 'lunar' ? 'lunar' : 'solar', m: c.m, d: c.d }, bj.year, bj.month, bj.day);
-                if (h) candidates.push({ name: c.name, ms: Date.UTC(h.year, h.month - 1, h.day), y: h.year, m: h.month, d: h.day });
-            });
-            FESTIVAL_DEFS.forEach(function (def) {
-                if (def.kind === 'tbd') return;
-                if (def.cats.indexOf('legal') < 0 && def.cats.indexOf('traditional') < 0 && def.cats.indexOf('solarTerm') < 0) return;
-                const h = resolveNextDef(def, bj.year, bj.month, bj.day);
-                if (h) candidates.push({ name: def.name, ms: Date.UTC(h.year, h.month - 1, h.day), y: h.year, m: h.month, d: h.day });
-            });
-            candidates.sort(function (a, b) { return a.ms - b.ms; });
-            if (candidates.length && candidates[0].ms >= fromMs) {
-                const top = candidates[0];
-                preview.textContent = top.name + ' · ' + relativeDayText(top.y, top.m, top.d);
+            const top = nextUpcomingFestival(bj.year, bj.month, bj.day, myDays, null);
+            if (top) {
+                preview.textContent = top.name + ' · ' + relativeDayText(top.year, top.month, top.day);
             } else {
                 preview.textContent = '7 大类 · 选择跳转';
             }
@@ -2127,7 +2242,44 @@
     }
 
     // ---- 节日与重要节点选择器弹窗控制 ----
-    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, delIdx: -1 };
+    const festState = { cat: 'all', mode: 'recent', year: 0, query: '', adding: false, searching: false, delIdx: -1, scrollY: 0 };
+    let fitFestViewport = function () {};
+
+    function syncFestSheetMode() {
+        const sheet = document.getElementById('festSheet');
+        const backBtn = document.getElementById('festBackBtn');
+        const titleEl = document.getElementById('festModalTitle');
+        const cancelBtn = document.getElementById('festSearchCancel');
+        if (!sheet) return;
+        const adding = !!festState.adding;
+        const searching = !adding && (!!festState.searching || !!festState.query);
+        sheet.classList.toggle('is-adding', adding);
+        sheet.classList.toggle('is-searching', searching);
+        if (backBtn) backBtn.hidden = !adding;
+        if (titleEl) titleEl.textContent = adding ? '添加重要日子' : '节日与重要节点';
+        if (cancelBtn) cancelBtn.hidden = !searching;
+        fitFestViewport();
+    }
+
+    function exitMyDayAdd() {
+        if (!festState.adding) return;
+        const ae = document.activeElement;
+        if (ae && ae.blur) ae.blur();
+        festState.adding = false;
+        syncFestSheetMode();
+        renderFestivalList();
+    }
+
+    function cancelFestSearch() {
+        const inp = document.getElementById('festSearchInput');
+        if (inp) { inp.value = ''; inp.blur(); }
+        festState.query = '';
+        festState.searching = false;
+        const clr = document.getElementById('festSearchClear');
+        if (clr) clr.hidden = true;
+        syncFestSheetMode();
+        renderFestivalList();
+    }
 
     function populateFestYearMenu() {
         const menu = document.getElementById('festYearMenu');
@@ -2194,6 +2346,7 @@
         document.querySelectorAll('#festCats .fest-cat').forEach(function (b) {
             b.classList.toggle('active', b.dataset.cat === cat);
         });
+        syncFestSheetMode();
         renderFestivalList();
         const body = document.getElementById('festBody');
         if (body) body.scrollTop = 0;
@@ -2203,7 +2356,10 @@
         const inp = document.getElementById('festSearchInput');
         festState.query = inp.value.trim();
         document.getElementById('festSearchClear').hidden = !festState.query;
+        syncFestSheetMode();
         renderFestivalList();
+        const body = document.getElementById('festBody');
+        if (body) body.scrollTop = 0;
     }
 
     function clearFestSearch() {
@@ -2212,6 +2368,7 @@
         festState.query = '';
         document.getElementById('festSearchClear').hidden = true;
         renderFestivalList();
+        try { inp.focus({ preventScroll: true }); } catch (e) {}
     }
 
     function openFestivalModal() {
@@ -2220,17 +2377,35 @@
         if (!festState.year || festState.year < LUNAR_MIN_YEAR || festState.year > LUNAR_MAX_YEAR) {
             festState.year = Math.min(LUNAR_MAX_YEAR, Math.max(LUNAR_MIN_YEAR, bj.year));
         }
+        festState.scrollY = window.scrollY;
         festState.delIdx = -1;
+        festState.adding = false;
+        festState.searching = !!festState.query;
         syncFestYearUI();
+        syncFestSheetMode();
         renderFestivalList();
         document.getElementById('festivalModal').classList.add('show');
+        fitFestViewport();
     }
 
     function closeFestivalModal() {
+        const overlay = document.getElementById('festivalModal');
+        const ae = document.activeElement;
+        if (ae && overlay && overlay.contains(ae) && ae.blur) ae.blur();
         closeFestYearMenu();
         festState.delIdx = -1;
         festState.adding = false;
-        document.getElementById('festivalModal').classList.remove('show');
+        festState.searching = false;
+        if (overlay) {
+            overlay.classList.remove('show', 'is-compact');
+            overlay.style.top = overlay.style.height = overlay.style.bottom = '';
+        }
+        const sheet = document.getElementById('festSheet');
+        if (sheet) {
+            sheet.style.maxHeight = '';
+            sheet.classList.remove('is-adding', 'is-searching');
+        }
+        if (Math.abs(window.scrollY - festState.scrollY) > 1) window.scrollTo(0, festState.scrollY);
     }
 
     function pickFestivalDate(y, m, d) {
@@ -2381,7 +2556,7 @@
         actRow.className = 'myday-row';
         const btnCancel = document.createElement('button');
         btnCancel.type = 'button'; btnCancel.className = 'myday-btn secondary'; btnCancel.textContent = '取消';
-        btnCancel.onclick = function () { festState.adding = false; renderFestivalList(); };
+        btnCancel.onclick = exitMyDayAdd;
         const btnSave = document.createElement('button');
         btnSave.type = 'button'; btnSave.className = 'myday-btn primary'; btnSave.textContent = '保存';
         btnSave.onclick = function () {
@@ -2390,11 +2565,16 @@
             const list = loadMyDays();
             list.push(item);
             saveMyDays(list);
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
             festState.adding = false;
+            syncFestSheetMode();
             renderFestivalList();
             refreshLunarQuickButtons();
             renderLunarCard();
         };
+        nameInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); nameInput.blur(); }
+        });
         actRow.append(btnCancel, btnSave);
 
         form.append(nameInput, typeRow, selRow, hint, err, actRow);
@@ -2451,18 +2631,31 @@
         const targetYear = festState.year;
         const cat = q ? 'all' : festState.cat;
 
+        // 「添加重要日子」独立子视图：表单独占整个内容区，绝不被顶部搜索栏与分类网格压扁
+        if (festState.adding) {
+            buildMyDayForm(body);
+            const privAdd = document.createElement('div');
+            privAdd.className = 'myday-privacy-note';
+            privAdd.textContent = '仅存当前浏览器 localStorage，不写入公开源码；添加后可在「我的」分类中随时一键跳转或生成迁移链接。';
+            body.appendChild(privAdd);
+            body.scrollTop = 0;
+            return;
+        }
+
         // 「我的日子」管理区（仅在「我的」分类且未搜索时显示工具栏）
         if (cat === 'my') {
             const tb = document.createElement('div');
             tb.className = 'myday-toolbar';
             const addBtn = document.createElement('button');
             addBtn.type = 'button'; addBtn.className = 'myday-btn primary';
-            addBtn.textContent = festState.adding ? '正在添加...' : '+ 添加重要日子';
+            addBtn.textContent = '+ 添加重要日子';
             addBtn.onclick = function () {
                 festState.adding = true;
+                syncFestSheetMode();
                 renderFestivalList();
                 const ni = document.getElementById('myDayName');
                 if (ni) ni.focus({ preventScroll: true });
+                fitFestViewport();
             };
             const shareBtn = document.createElement('button');
             shareBtn.type = 'button'; shareBtn.className = 'myday-btn secondary';
@@ -2471,7 +2664,6 @@
             shareBtn.onclick = copyMyDaysShareLink;
             tb.append(addBtn, shareBtn);
             body.appendChild(tb);
-            if (festState.adding) buildMyDayForm(body);
         }
 
         const entries = [];
@@ -2503,16 +2695,6 @@
         if (cat !== 'my') {
             FESTIVAL_DEFS.forEach(function (def) {
                 if (cat !== 'all' && def.cats.indexOf(cat) < 0) return;
-                if (def.kind === 'tbd') {
-                    const hay = (def.name + ' ' + (def.note || '')).toLowerCase();
-                    if (q && hay.indexOf(q) < 0) return;
-                    entries.push({
-                        name: def.name, badge: '年度节点', badgeCls: '',
-                        ms: Infinity, dateLine: '', note: def.note,
-                        relText: '待公告', relCls: 'is-tbd', jumpable: false
-                    });
-                    return;
-                }
                 const hits = isYear ? resolveDefInYear(def, targetYear) : (function () { const h = resolveNextDef(def, bj.year, bj.month, bj.day); return h ? [h] : []; })();
                 hits.forEach(function (h) {
                     const info = describeDateEntry(h.year, h.month, h.day, todayMs);
@@ -3568,29 +3750,302 @@
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
             if (document.getElementById('importDaysModal').classList.contains('show')) { cancelMyDaysImport(); return; }
-            if (document.getElementById('festivalModal').classList.contains('show')) { closeFestivalModal(); return; }
+            if (document.getElementById('festivalModal').classList.contains('show')) {
+                if (festState.adding) { exitMyDayAdd(); return; }
+                if (festState.searching || festState.query) { cancelFestSearch(); return; }
+                closeFestivalModal();
+                return;
+            }
             if (document.getElementById('datePickerModal').classList.contains('show')) closeModal();
         });
-        // 节日弹窗内输入框弹键盘时，按 visualViewport 收紧视口高度避免被键盘遮挡
-        const vv = window.visualViewport;
+
+        // 节日弹窗：手机窄屏或弹键盘时全屏贴合 visualViewport（无上下灰边浪费、无底部穿模）；
+        // 搜索聚焦时头部自动收敛为单行搜索栏，列表滑动超过 8px 自动收键盘
         const festOverlay = document.getElementById('festivalModal');
-        const festSheet = festOverlay && festOverlay.querySelector('.fest-sheet');
-        if (vv && festOverlay && festSheet) {
-            const fitFest = () => {
-                const el = document.activeElement;
-                if (!el || !festOverlay.contains(el) || !festOverlay.classList.contains('show')) {
-                    festOverlay.style.top = festOverlay.style.height = festSheet.style.maxHeight = '';
+        const festSheet = document.getElementById('festSheet');
+        const festBody = document.getElementById('festBody');
+        const searchInput = document.getElementById('festSearchInput');
+        if (festOverlay && festSheet) {
+            fitFestViewport = () => {
+                const vv = window.visualViewport;
+                if (!festOverlay.classList.contains('show')) {
+                    festOverlay.classList.remove('is-compact');
+                    festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
+                    festSheet.style.maxHeight = '';
                     return;
                 }
-                festOverlay.style.top = vv.offsetTop + 'px';
-                festOverlay.style.height = vv.height + 'px';
-                festSheet.style.maxHeight = (vv.height * 0.90) + 'px';
+                const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth;
+                const vh = (vv && vv.height > 0) ? vv.height : window.innerHeight;
+                const narrow = w < 560;
+                const el = document.activeElement;
+                const inputFocused = !!(el && festOverlay.contains(el) && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA'));
+                const compact = narrow || inputFocused || vh < 540;
+                festOverlay.classList.toggle('is-compact', compact);
+                if (compact && vv && vv.height > 0) {
+                    festOverlay.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
+                    festOverlay.style.height = Math.round(vv.height) + 'px';
+                    festOverlay.style.bottom = 'auto';
+                    festSheet.style.maxHeight = narrow ? '100%' : Math.round(vv.height) + 'px';
+                } else {
+                    festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
+                    festSheet.style.maxHeight = '';
+                }
             };
-            vv.addEventListener('resize', fitFest);
-            vv.addEventListener('scroll', fitFest);
-            document.addEventListener('focusin', fitFest);
-            document.addEventListener('focusout', () => setTimeout(fitFest, 0));
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', fitFestViewport);
+                window.visualViewport.addEventListener('scroll', fitFestViewport);
+            }
+            window.addEventListener('resize', fitFestViewport);
+            document.addEventListener('focusin', fitFestViewport);
+            document.addEventListener('focusout', () => setTimeout(fitFestViewport, 60));
+
+            if (searchInput) {
+                const enterSearch = () => {
+                    if (festState.adding) return;
+                    if (!festState.searching) {
+                        festState.searching = true;
+                        syncFestSheetMode();
+                    } else {
+                        fitFestViewport();
+                    }
+                };
+                searchInput.addEventListener('focus', enterSearch);
+                searchInput.addEventListener('click', enterSearch);
+                searchInput.addEventListener('blur', () => {
+                    setTimeout(() => {
+                        if (!festOverlay.classList.contains('show')) return;
+                        if (document.activeElement !== searchInput && !festState.query) {
+                            festState.searching = false;
+                            syncFestSheetMode();
+                        }
+                    }, 80);
+                });
+                searchInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+                        e.preventDefault();
+                        searchInput.blur();
+                    }
+                });
+            }
+            // 搜索结果列表一滑动就收键盘（同 iOS 原生搜索与日程卡片），方便浏览完整列表
+            if (festBody) {
+                let bodyY0 = 0;
+                festBody.addEventListener('touchstart', e => {
+                    if (e.touches[0]) bodyY0 = e.touches[0].clientY;
+                }, { passive: true });
+                festBody.addEventListener('touchmove', e => {
+                    if (!e.touches[0]) return;
+                    if (Math.abs(e.touches[0].clientY - bodyY0) > 8 && document.activeElement === searchInput) {
+                        searchInput.blur();
+                    }
+                }, { passive: true });
+            }
         }
+    }
+
+    // ================= 全站按钮交互动效（移植自日程卡片 v3：iOS 26 液态玻璃放大 + 指尖光晕 + 弹簧回弹） =================
+    function setupButtonPress() {
+        const PRESS_CFG = {
+            grow: 10,      // 控件按下边缘外扩 px（s = 1 + 2*grow/宽），夹在 min~max 之间
+            min: 1.08,     // 宽按钮至少放大到 1.08
+            max: 1.22,     // 小按钮最多放大到 1.22
+            card: 0.93,    // 大块触发框按下收缩比例（再乘 tier.k）
+            inB: 0.35,     // 按下弹簧弹性（SwiftUI bounce）
+            inR: 0.26,     // 按下弹簧时长（秒）
+            outB: 0.50,    // 松开弹簧弹性（Q 弹回弹）
+            outR: 0.50,    // 松开弹簧时长（秒）
+            glowL: 0.35,   // 浅底控件上的主题蓝光晕强度
+            glowD: 0.60,   // 深底 / 实心彩色按钮上的白光晕强度
+            hold: 140      // 按下态最短停留（ms），快点一下也看得到完整回弹
+        };
+        const PRESS_TIERS = [
+            { sel: '.select-item, .fest-item', flat: true },
+            { sel: '.custom-datetime-trigger', card: true, k: 0.75, glow: true },
+            { sel: '.days div:not(.empty)', glow: true, inner: 'span' },
+            { sel: '.nav-item, .btn-section-reset, .btn-half, .segment, .stepper-btn, .select-btn, .btn-festival-picker, .btn-lunar-quick, .btn-today-modal, .dp-arw, .btn-time-now, .btn-time-zero, .picker-btn, .fest-close, .fest-back, .fest-mode-btn, .fest-yr-step, .fest-cat, .fest-search-clear, .fest-search-cancel, .myday-btn, .myday-del, button', glow: true }
+        ];
+        const PRESS_ALL = PRESS_TIERS.map(t => t.sel).join(', ');
+        const PRESS_SLOP = 10;
+        let pressNow = null;
+        const pressCleanup = new WeakMap();
+        const canScale = !!(window.CSS && CSS.supports && CSS.supports('scale', '1')) && !!document.body.animate;
+        let canGlow = !!(window.CSS && CSS.registerProperty);
+        if (canGlow) {
+            try {
+                CSS.registerProperty({ name: '--pg-r', syntax: '<percentage>', inherits: false, initialValue: '0%' });
+                CSS.registerProperty({ name: '--pg-a', syntax: '<number>', inherits: false, initialValue: '0' });
+            } catch (e) { canGlow = false; }
+        }
+        const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        function pressSpring(a, b, cfg) {
+            const z = Math.max(0.15, Math.min(0.999, 1 - cfg.bounce));
+            const w0 = 2 * Math.PI / cfg.resp;
+            const wd = w0 * Math.sqrt(1 - z * z);
+            const step = 1 / 120;
+            const out = [];
+            for (let i = 0; i < 600; i++) {
+                const t = i * step;
+                const u = Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t));
+                out.push(b + (a - b) * u);
+                if (t > 0.08 && Math.abs(u) < 0.002) break;
+            }
+            out[out.length - 1] = b;
+            return { vals: out, ms: Math.round((out.length - 1) * step * 1000) };
+        }
+
+        function pressAnim(el, prop, a, b, cfg) {
+            const sp = pressSpring(a, b, cfg);
+            return el.animate(
+                sp.vals.map((v, i) => {
+                    const k = { offset: i / (sp.vals.length - 1) };
+                    k[prop] = String(v);
+                    return k;
+                }),
+                { duration: sp.ms, easing: 'linear', fill: 'forwards' }
+            );
+        }
+
+        function pressDarkBg(el) {
+            for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+                const bg = getComputedStyle(n).backgroundColor;
+                let m = (bg.match(/[\d.]+/g) || []).map(Number);
+                if (/^color\(/.test(bg)) m = m.map((v, i) => (i < 3 ? v * 255 : v));
+                if (m.length >= 3 && (m.length < 4 || m[3] > 0.5)) {
+                    const L = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+                    return L < 0.62;
+                }
+            }
+            return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        }
+
+        function pressAccentRgb() {
+            const v = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim();
+            return v || '0, 122, 255';
+        }
+
+        function pressTarget(t) {
+            const raw = t && t.closest ? t.closest(PRESS_ALL) : null;
+            if (!raw || raw.disabled || raw.getAttribute('aria-disabled') === 'true') return null;
+            for (let i = 0; i < PRESS_TIERS.length; i++) {
+                const tier = PRESS_TIERS[i];
+                if (raw.matches(tier.sel)) {
+                    const el = tier.inner ? (raw.querySelector(tier.inner) || raw) : raw;
+                    return { el: el, tier: tier };
+                }
+            }
+            return null;
+        }
+
+        function flushPrev(el) {
+            const prev = pressCleanup.get(el);
+            if (prev) { pressCleanup.delete(el); prev(); }
+        }
+
+        function pressStart(e) {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            pressEnd(true);
+            const hit = pressTarget(e.target);
+            if (!hit) return;
+            const el = hit.el, tier = hit.tier;
+            flushPrev(el);
+            const p = { el: el, tier: tier, t0: performance.now(), x: e.clientX, y: e.clientY, anims: [], glow: false, pos: null };
+            pressNow = p;
+            el.classList.add('is-press');
+            if (tier.flat) return;
+
+            const r = el.getBoundingClientRect();
+            const reduce = reduceMotion();
+            if (tier.glow && canGlow && getComputedStyle(el).backgroundImage === 'none') {
+                el.style.setProperty('--pg-x', (((e.clientX - r.left) / (r.width || 1)) * 100).toFixed(1) + '%');
+                el.style.setProperty('--pg-y', (((e.clientY - r.top) / (r.height || 1)) * 100).toFixed(1) + '%');
+                const dark = pressDarkBg(el);
+                el.style.setProperty('--pg-rgb', dark ? '255, 255, 255' : pressAccentRgb());
+                el.style.setProperty('--pg-max', String(dark ? PRESS_CFG.glowD : PRESS_CFG.glowL));
+                el.classList.add('press-glow');
+                p.glow = true;
+                p.anims.push(el.animate(
+                    [{ '--pg-r': '0%', '--pg-a': '0' }, { '--pg-r': '150%', '--pg-a': '1' }],
+                    { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }
+                ));
+            }
+            if (!canScale || reduce) {
+                if (!canScale || !p.glow) el.classList.add('press-dim');
+                return;
+            }
+            p.s = tier.card
+                ? 1 - (1 - PRESS_CFG.card) * (tier.k || 1)
+                : Math.max(PRESS_CFG.min, Math.min(PRESS_CFG.max, 1 + (2 * PRESS_CFG.grow) / (r.width || 44)));
+            if (!tier.card) {
+                p.pos = { position: el.style.position, zIndex: el.style.zIndex };
+                if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+                el.style.zIndex = '5';
+            }
+            p.anims.push(pressAnim(el, 'scale', 1, p.s, { resp: PRESS_CFG.inR, bounce: PRESS_CFG.inB }));
+        }
+
+        function pressEnd(cancel) {
+            const p = pressNow;
+            if (!p) return;
+            pressNow = null;
+            const wait = cancel ? 0 : Math.max(0, PRESS_CFG.hold - (performance.now() - p.t0));
+            const finish = () => {
+                const el = p.el;
+                if (!el) return;
+                el.classList.remove('is-press', 'press-dim');
+                if (p.tier.flat) return;
+                if (!el.isConnected) {
+                    p.anims.forEach(a => { try { a.cancel(); } catch (_) {} });
+                    el.classList.remove('press-glow');
+                    if (p.pos) { el.style.position = p.pos.position; el.style.zIndex = p.pos.zIndex; }
+                    return;
+                }
+                const cs = getComputedStyle(el);
+                const done = [];
+                const outAnims = [];
+                const restore = () => {
+                    outAnims.forEach(a => { try { a.cancel(); } catch (_) {} });
+                    el.classList.remove('press-glow');
+                    if (p.pos) { el.style.position = p.pos.position; el.style.zIndex = p.pos.zIndex; }
+                };
+                if (p.glow) {
+                    const a0 = parseFloat(cs.getPropertyValue('--pg-a')) || 1;
+                    const r0 = cs.getPropertyValue('--pg-r').trim() || '150%';
+                    const g = el.animate(
+                        [{ '--pg-r': r0, '--pg-a': String(a0) }, { '--pg-r': '190%', '--pg-a': '0' }],
+                        { duration: cancel ? 160 : 420, easing: 'ease-out', fill: 'forwards' }
+                    );
+                    outAnims.push(g);
+                    done.push(new Promise(res => { g.onfinish = g.oncancel = () => { el.classList.remove('press-glow'); try { g.cancel(); } catch (_) {} res(); }; }));
+                }
+                if (p.s) {
+                    const s0 = parseFloat(cs.scale) || p.s;
+                    const back = cancel
+                        ? el.animate([{ scale: String(s0) }, { scale: '1' }], { duration: 160, easing: 'ease-out', fill: 'forwards' })
+                        : pressAnim(el, 'scale', s0, 1, { resp: PRESS_CFG.outR, bounce: PRESS_CFG.outB });
+                    outAnims.push(back);
+                    done.push(new Promise(res => { back.onfinish = back.oncancel = () => { try { back.cancel(); } catch (_) {} res(); }; }));
+                }
+                p.anims.forEach(a => { try { a.cancel(); } catch (_) {} });
+                pressCleanup.set(el, restore);
+                Promise.all(done).then(() => {
+                    if (pressCleanup.get(el) === restore) {
+                        pressCleanup.delete(el);
+                        if (p.pos) { el.style.position = p.pos.position; el.style.zIndex = p.pos.zIndex; }
+                    }
+                });
+            };
+            if (wait > 0) setTimeout(finish, wait);
+            else finish();
+        }
+
+        document.addEventListener('pointerdown', pressStart, true);
+        document.addEventListener('pointerup', () => pressEnd(false), true);
+        document.addEventListener('pointercancel', () => pressEnd(true), true);
+        document.addEventListener('pointermove', e => {
+            if (pressNow && (Math.abs(e.clientX - pressNow.x) > PRESS_SLOP || Math.abs(e.clientY - pressNow.y) > PRESS_SLOP)) pressEnd(true);
+        }, true);
+        window.addEventListener('scroll', () => { if (pressNow) pressEnd(true); }, { passive: true, capture: true });
     }
 
     // ---- 下拉刷新时保住已填的内容 ----
@@ -3644,6 +4099,7 @@
         setupSectionNav();
         initKeyboardFix();
         setupModalBehavior();
+        setupButtonPress();
         setupMonthSwipe();
         setupStepperRepeat();
         setupTimeWheels();

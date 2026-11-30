@@ -25,7 +25,7 @@ const ctx = { TextEncoder, TextDecoder, btoa, atob };
 vm.runInNewContext(
   lunarSlice + '\n' + festMatch[0] + '\n' +
   'this.api = { SOLAR_TERM_NAMES, solarTermDate, nthWeekdayOfMonth, FESTIVAL_DEFS, OFFICIAL_HOLIDAY_2027, OFFICIAL_WORKDAYS_2027, ' +
-  'resolveDefInYear, resolveNextDef, nextSolarTermFrom, festivalsOnDate, normalizeMyDayItem, encodeMyDaysPayload, decodeMyDaysPayload, ' +
+  'resolveDefInYear, resolveNextDef, nextSolarTermFrom, nextUpcomingFestival, festivalsOnDate, normalizeMyDayItem, encodeMyDaysPayload, decodeMyDaysPayload, ' +
   'solarToLunar, lunarToSolar, solarWeekdayCn, LUNAR_RANGE };',
   ctx
 );
@@ -88,17 +88,38 @@ test('2027 年 16 个中国传统农历节日（含跨公历年腊月与除夕�
   assert.deepEqual(eveLunar, { year: 2026, month: 12, isLeap: false, day: 29 });
 });
 
-test('2027 年按星期推算的可变节日与年度节点（未公布考试不编造日期）', () => {
+test('2027 年按星期推算的可变节日与年度节点（已移除考研与国考，无 tbd 待定项）', () => {
   assert.equal(fmt(api.resolveDefInYear(byId('mother'), 2027)[0]), '2027-05-09');
   assert.equal(fmt(api.resolveDefInYear(byId('father'), 2027)[0]), '2027-06-20');
   assert.equal(fmt(api.resolveDefInYear(byId('thanksgiving'), 2027)[0]), '2027-11-25');
   assert.equal(fmt(api.resolveDefInYear(byId('gaokao'), 2027)[0]), '2027-06-07');
   assert.equal(fmt(api.resolveDefInYear(byId('double11'), 2027)[0]), '2027-11-11');
   assert.equal(fmt(api.resolveDefInYear(byId('double12'), 2027)[0]), '2027-12-12');
-  // 考研 / 国考不编造具体日期
-  assert.deepEqual(plain(api.resolveDefInYear(byId('kaoyan'), 2027)), []);
-  assert.equal(api.resolveNextDef(byId('kaoyan'), 2026, 11, 29), null);
-  assert.deepEqual(plain(api.resolveDefInYear(byId('guokao'), 2027)), []);
+  // 考研 / 国考已按用户要求移除，且不再保留任何无法确定日期的 tbd 项
+  assert.equal(api.FESTIVAL_DEFS.some((x) => x.id === 'kaoyan' || x.id === 'guokao'), false);
+  assert.equal(api.FESTIVAL_DEFS.some((x) => x.kind === 'tbd'), false);
+});
+
+test('动态最近节日/时间点推算：覆盖全类型、我的日子优先、自动避开除夕与春节', () => {
+  // 2026-11-30 距今最近的是明天 2026-12-01 世界艾滋病日（而非只看节气的大雪）
+  const next1 = api.nextUpcomingFestival(2026, 11, 30, [], ['eve', 'spring']);
+  assert.equal(next1.name, '世界艾滋病日');
+  assert.equal(fmt(next1), '2026-12-01');
+
+  // 过了 12-01、在 12-02 时，动态切换为 12-04 国家宪法日；过了 12-05 切换为 12-07 大雪
+  assert.equal(api.nextUpcomingFestival(2026, 12, 2, [], ['eve', 'spring']).name, '国家宪法日');
+  assert.equal(api.nextUpcomingFestival(2026, 12, 5, [], ['eve', 'spring']).name, '大雪');
+
+  // 同一天若有「我的日子」，优先级高于内置节日
+  const nextMy = api.nextUpcomingFestival(2026, 11, 30, [{ name: '测试纪念日', type: 'solar', m: 12, d: 1 }], ['eve', 'spring']);
+  assert.equal(nextMy.name, '测试纪念日');
+  assert.equal(nextMy.source, 'my');
+
+  // 2027-02-05 当天是除夕：不排除时返回除夕，快捷按钮排除 eve/spring 时自动顺延至下一最近节点（情人节 2027-02-14）
+  assert.equal(api.nextUpcomingFestival(2027, 2, 5, [], null).id, 'eve');
+  const skipSpring = api.nextUpcomingFestival(2027, 2, 5, [], ['eve', 'spring']);
+  assert.equal(skipSpring.name, '情人节');
+  assert.equal(fmt(skipSpring), '2027-02-14');
 });
 
 test('近期模式与农历跨年边界：2026-11-29 推算下一次节日与自定义农历生日', () => {
