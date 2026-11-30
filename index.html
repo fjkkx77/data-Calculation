@@ -597,14 +597,19 @@
         .fest-cat-cnt { font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
         .fest-cat-cnt:empty { display: none; }
 
-        /* 搜索聚焦态（键盘弹出或正在搜索）：头部自动收敛为单行搜索栏，把 85%+ 可见区留给结果列表 */
-        .fest-sheet.is-searching .fest-topbar,
-        .fest-sheet.is-searching .fest-year-bar,
-        .fest-sheet.is-searching .fest-cats { display: none; }
-        .fest-sheet.is-searching .fest-head { padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px; }
-        .fest-sheet.is-searching .fest-search-row { margin-bottom: 0; }
+        /* 搜索聚焦态：仅在手机窄屏或极矮视口（存在虚拟键盘压迫空间）时收敛为单行搜索栏；桌面宽屏保持完整卡片原地搜索不跳动 */
+        @media (max-width: 559px), (max-height: 539px) {
+            .fest-sheet.is-searching .fest-topbar,
+            .fest-sheet.is-searching .fest-year-bar,
+            .fest-sheet.is-searching .fest-cats { display: none; }
+            .fest-sheet.is-searching .fest-head { padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px; }
+            .fest-sheet.is-searching .fest-search-row { margin-bottom: 0; }
+        }
+        @media (min-width: 560px) and (min-height: 540px) {
+            .fest-search-cancel { display: none !important; }
+        }
 
-        /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占全部内容区，弹键盘绝不被压扁 */
+        /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占内容区（桌面端保持居中圆角自适应高度，不拉成通天柱） */
         .fest-sheet.is-adding .fest-year-bar,
         .fest-sheet.is-adding .fest-search-row,
         .fest-sheet.is-adding .fest-cats { display: none; }
@@ -637,11 +642,6 @@
             #festivalModal .fest-body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--fest-kb, 0px)); }
             /* 全屏弹窗就位后隐藏底层主页绘制（保住占位与 scrollY），从物理层彻底杜绝 iOS 半透明键盘/工具条透出主页 */
             body.fest-fullscreen .container { visibility: hidden; }
-        }
-        /* 桌面宽屏但窗口/键盘高度极矮时也铺满可用高度，避免列表被压成一条缝 */
-        @media (min-width: 560px) {
-            #festivalModal.is-compact { align-items: stretch; }
-            #festivalModal.is-compact .fest-sheet { max-height: 100%; height: 100%; border-radius: 0; border-top: none; border-bottom: none; }
         }
         /* 横屏手机或极矮屏未搜索/未添加时，允许头部跟着内容区滚出视野，永不把列表锁死在 90px */
         @media (max-height: 520px) {
@@ -3864,10 +3864,7 @@
                 const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth;
                 const vh = (vv && vv.height > 0) ? vv.height : window.innerHeight;
                 const narrow = w < 560;
-                const el = document.activeElement;
-                const inputFocused = !!(el && festOverlay.contains(el) && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA'));
-                const compact = narrow || inputFocused || vh < 540;
-                festOverlay.classList.toggle('is-compact', compact);
+                festOverlay.classList.toggle('is-compact', narrow);
                 if (narrow) {
                     // 窄屏：整张 .fest-sheet 永远保持完整屏幕高度（绝不裁剪成 vv.height），让键盘自然浮在完整背景页之上
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
@@ -3878,14 +3875,16 @@
                     festSheet.style.height = fullH + 'px';
                     festSheet.style.maxHeight = 'none';
                     festSheet.style.setProperty('--fest-kb', kb + 'px');
-                } else if (compact && vv && vv.height > 0) {
+                } else if (vv && vv.height > 0 && vv.height < window.innerHeight - 100) {
+                    // 宽屏设备仅在真正弹出软键盘（如 iPad 软键盘压缩了 visualViewport）时才抬升位置并限制最大高度，仍保持居中圆角不强撑整屏
                     festSheet.style.top = festSheet.style.height = '';
                     festSheet.style.removeProperty('--fest-kb');
                     festOverlay.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
                     festOverlay.style.height = Math.round(vv.height) + 'px';
                     festOverlay.style.bottom = 'auto';
-                    festSheet.style.maxHeight = Math.round(vv.height) + 'px';
+                    festSheet.style.maxHeight = Math.max(240, Math.round(vv.height * 0.92)) + 'px';
                 } else {
+                    // 桌面宽屏常态（无论是否聚焦搜索框/输入框）：保持原有居中圆角大卡，尺寸纹丝不动
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
                     festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
                     festSheet.style.removeProperty('--fest-kb');
