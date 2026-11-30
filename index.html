@@ -611,8 +611,8 @@
         .fest-sheet.is-adding .fest-head { padding-bottom: 12px; }
         .fest-sheet.is-adding .fest-topbar { margin-bottom: 0; }
 
-        /* 手机窄屏 / 键盘弹出紧凑视口：外层遮罩始终满屏纯色铺底（含上下 100vh absolute 延展），
-           彻底盖死 iOS 26/27 半透明键盘与工具条背后区域；仅内层 .fest-sheet 贴合 visualViewport */
+        /* 手机窄屏：弹窗整页铺满整屏，iOS 键盘与工具条直接悬浮在完整页面之上（绝不把页面裁剪到键盘上方），
+           仅在可滚动区 .fest-body 底部动态补足键盘高度 padding-bottom 以便末项滚到键盘上方 */
         @media (max-width: 559px) {
             #festivalModal {
                 position: fixed; inset: 0; width: 100%; height: 100%;
@@ -627,15 +627,15 @@
             #festivalModal::after { top: 100%; }
             #festivalModal .fest-sheet {
                 position: fixed; left: 0; right: 0; top: 0; z-index: 1;
-                width: 100%; max-width: none; height: 100%; max-height: 100%;
+                width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
                 border-radius: 0; border: none; box-shadow: none;
                 transform: translateY(16px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
             }
             #festivalModal.show .fest-sheet { transform: none; }
             #festivalModal .fest-head { padding-top: max(14px, env(safe-area-inset-top, 0px)); }
             #festivalModal .fest-sheet.is-searching .fest-head { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
-            #festivalModal .fest-body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-            /* 全屏弹窗就位后隐藏底层主页绘制（保住占位与 scrollY），从物理层彻底杜绝 iOS 半透明键盘/工具条穿模 */
+            #festivalModal .fest-body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--fest-kb, 0px)); }
+            /* 全屏弹窗就位后隐藏底层主页绘制（保住占位与 scrollY），从物理层彻底杜绝 iOS 半透明键盘/工具条透出主页 */
             body.fest-fullscreen .container { visibility: hidden; }
         }
         /* 桌面宽屏但窗口/键盘高度极矮时也铺满可用高度，避免列表被压成一条缝 */
@@ -2481,6 +2481,7 @@
         const sheet = document.getElementById('festSheet');
         if (sheet) {
             sheet.style.top = sheet.style.height = sheet.style.maxHeight = '';
+            sheet.style.removeProperty('--fest-kb');
             sheet.classList.remove('is-adding', 'is-searching');
         }
         document.body.style.overflow = festState.prevOverflow || '';
@@ -3844,8 +3845,8 @@
             if (document.getElementById('datePickerModal').classList.contains('show')) closeModal();
         });
 
-        // 节日弹窗：手机窄屏下外层遮罩始终满屏纯色铺底（严禁缩小 overlay 高度，彻底盖死 iOS 半透明键盘与工具栏背后），
-        // 仅把内层 .fest-sheet 精确贴合 visualViewport；宽屏保持居中圆角卡片
+        // 节日弹窗：手机窄屏下保持整页完整铺满整屏（键盘与浮动工具条直接浮在完整页面之上，不把页面裁剪到键盘上方），
+        // 只同步顶部偏移防搜索栏被顶出屏幕，并把键盘高度写进 --fest-kb 垫高列表滚动底部以便滚到底也能避开键盘；宽屏保持居中圆角卡片
         const festOverlay = document.getElementById('festivalModal');
         const festSheet = document.getElementById('festSheet');
         const festBody = document.getElementById('festBody');
@@ -3857,6 +3858,7 @@
                     festOverlay.classList.remove('is-compact');
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
                     festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
+                    festSheet.style.removeProperty('--fest-kb');
                     return;
                 }
                 const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth;
@@ -3867,17 +3869,18 @@
                 const compact = narrow || inputFocused || vh < 540;
                 festOverlay.classList.toggle('is-compact', compact);
                 if (narrow) {
-                    // 窄屏：外层 #festivalModal 保持全屏 inset:0 + 上下 100vh 延展实色底不动，只让 .fest-sheet 贴合 visualViewport
+                    // 窄屏：整张 .fest-sheet 永远保持完整屏幕高度（绝不裁剪成 vv.height），让键盘自然浮在完整背景页之上
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
-                    if (vv && vv.height > 0) {
-                        festSheet.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
-                        festSheet.style.height = Math.round(vv.height) + 'px';
-                        festSheet.style.maxHeight = Math.round(vv.height) + 'px';
-                    } else {
-                        festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
-                    }
+                    const fullH = Math.max(window.innerHeight, vh);
+                    const offTop = (vv && vv.offsetTop > 0) ? Math.round(vv.offsetTop) : 0;
+                    const kb = (vv && vv.height > 0) ? Math.max(0, Math.round(fullH - vv.height)) : 0;
+                    festSheet.style.top = offTop + 'px';
+                    festSheet.style.height = fullH + 'px';
+                    festSheet.style.maxHeight = 'none';
+                    festSheet.style.setProperty('--fest-kb', kb + 'px');
                 } else if (compact && vv && vv.height > 0) {
                     festSheet.style.top = festSheet.style.height = '';
+                    festSheet.style.removeProperty('--fest-kb');
                     festOverlay.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
                     festOverlay.style.height = Math.round(vv.height) + 'px';
                     festOverlay.style.bottom = 'auto';
@@ -3885,6 +3888,7 @@
                 } else {
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
                     festSheet.style.top = festSheet.style.height = festSheet.style.maxHeight = '';
+                    festSheet.style.removeProperty('--fest-kb');
                 }
             };
             if (window.visualViewport) {
