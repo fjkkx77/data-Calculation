@@ -506,11 +506,22 @@
         .lunar-fest-note { width: 100%; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 
         /* ================= 节日与重要节点选择器弹窗 ================= */
-        /* 宽屏居中浮卡；窄屏（≤559px）与键盘/矮视口时全屏贴合 visualViewport，上下垫同色底防止 iOS 半透明键盘穿透露主页 */
-        #festivalModal { padding: 0; }
+        /* 全端统一居中圆角浮卡；遮罩显式锁死布局视口（inset:0，不用 100dvh）并上下延展同色底，
+           让 iOS 软键盘直接浮在完整居中卡片与遮罩之上，既不上下撑满，也不压缩卡片或切出穿透缝 */
+        #festivalModal {
+            position: fixed; inset: 0; width: 100%; height: 100%;
+            padding: max(12px, env(safe-area-inset-top, 0px)) 0 max(12px, env(safe-area-inset-bottom, 0px));
+            overflow: visible;
+        }
+        #festivalModal::before, #festivalModal::after {
+            content: ""; position: absolute; left: 0; right: 0; height: 100vh;
+            background: var(--modal-overlay); pointer-events: none; z-index: 0;
+        }
+        #festivalModal::before { bottom: 100%; }
+        #festivalModal::after { top: 100%; }
         .fest-sheet {
-            position: relative;
-            width: min(92vw, 440px); max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden;
+            position: relative; z-index: 1;
+            width: min(92vw, 440px); max-height: 86%; display: flex; flex-direction: column; overflow: hidden;
             background: var(--modal-bg); border-radius: 24px; border: 1px solid var(--dropdown-border);
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
             transform: scale(0.95); transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -597,51 +608,31 @@
         .fest-cat-cnt { font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
         .fest-cat-cnt:empty { display: none; }
 
-        /* 搜索聚焦态：仅在手机窄屏或极矮视口（存在虚拟键盘压迫空间）时收敛为单行搜索栏；桌面宽屏保持完整卡片原地搜索不跳动 */
+        /* 搜索聚焦态：仅在手机窄屏或极矮视口（存在虚拟键盘压迫空间）时在圆角卡片内部收敛为单行搜索栏，
+           让搜索结果尽量完整露出在键盘上方；桌面宽屏保持完整卡片原地搜索不跳动 */
         @media (max-width: 559px), (max-height: 539px) {
             .fest-sheet.is-searching .fest-topbar,
             .fest-sheet.is-searching .fest-year-bar,
             .fest-sheet.is-searching .fest-cats { display: none; }
-            .fest-sheet.is-searching .fest-head { padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px; }
+            .fest-sheet.is-searching .fest-head { padding: 12px 14px 10px; }
             .fest-sheet.is-searching .fest-search-row { margin-bottom: 0; }
         }
         @media (min-width: 560px) and (min-height: 540px) {
             .fest-search-cancel { display: none !important; }
         }
 
-        /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占内容区（桌面端保持居中圆角自适应高度，不拉成通天柱） */
+        /* 「添加重要日子」子视图：头部收敛为单行（返回 + 标题 + ×），表单独占内容区（保持居中圆角卡片，不上下撑满） */
         .fest-sheet.is-adding .fest-year-bar,
         .fest-sheet.is-adding .fest-search-row,
         .fest-sheet.is-adding .fest-cats { display: none; }
         .fest-sheet.is-adding .fest-head { padding-bottom: 12px; }
         .fest-sheet.is-adding .fest-topbar { margin-bottom: 0; }
 
-        /* 手机窄屏：弹窗整页铺满整屏，iOS 键盘与工具条直接悬浮在完整页面之上（绝不把页面裁剪到键盘上方），
-           仅在可滚动区 .fest-body 底部动态补足键盘高度 padding-bottom 以便末项滚到键盘上方 */
+        /* 手机窄屏：保持原本居中圆角卡片（86% 稳定高度，不随搜索结果变少或切换「添加」而塌缩下掉、也不上下撑满），
+           键盘弹起时直接悬浮在完整居中卡片与遮罩之上，仅给列表底部补足键盘遮挡高度以便末项滚出键盘上方 */
         @media (max-width: 559px) {
-            #festivalModal {
-                position: fixed; inset: 0; width: 100%; height: 100%;
-                align-items: stretch; justify-content: stretch;
-                background: var(--modal-bg); overflow: visible;
-            }
-            #festivalModal::before, #festivalModal::after {
-                content: ""; position: absolute; left: 0; right: 0; height: 100vh;
-                background: var(--modal-bg); pointer-events: none; z-index: 0;
-            }
-            #festivalModal::before { bottom: 100%; }
-            #festivalModal::after { top: 100%; }
-            #festivalModal .fest-sheet {
-                position: fixed; left: 0; right: 0; top: 0; z-index: 1;
-                width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
-                border-radius: 0; border: none; box-shadow: none;
-                transform: translateY(16px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-            }
-            #festivalModal.show .fest-sheet { transform: none; }
-            #festivalModal .fest-head { padding-top: max(14px, env(safe-area-inset-top, 0px)); }
-            #festivalModal .fest-sheet.is-searching .fest-head { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
-            #festivalModal .fest-body { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--fest-kb, 0px)); }
-            /* 全屏弹窗就位后隐藏底层主页绘制（保住占位与 scrollY），从物理层彻底杜绝 iOS 半透明键盘/工具条透出主页 */
-            body.fest-fullscreen .container { visibility: hidden; }
+            #festivalModal .fest-sheet { height: 86%; }
+            #festivalModal .fest-body { padding-bottom: calc(16px + var(--fest-kb, 0px)); }
         }
         /* 横屏手机或极矮屏未搜索/未添加时，允许头部跟着内容区滚出视野，永不把列表锁死在 90px */
         @media (max-height: 520px) {
@@ -2457,16 +2448,10 @@
         renderFestivalList();
         const overlay = document.getElementById('festivalModal');
         overlay.classList.add('show');
-        clearTimeout(festState.fsTimer);
-        festState.fsTimer = setTimeout(function () {
-            if (overlay.classList.contains('show')) document.body.classList.add('fest-fullscreen');
-        }, 180);
         fitFestViewport();
     }
 
     function closeFestivalModal() {
-        clearTimeout(festState.fsTimer);
-        document.body.classList.remove('fest-fullscreen');
         const overlay = document.getElementById('festivalModal');
         const ae = document.activeElement;
         if (ae && overlay && overlay.contains(ae) && ae.blur) ae.blur();
@@ -3845,8 +3830,8 @@
             if (document.getElementById('datePickerModal').classList.contains('show')) closeModal();
         });
 
-        // 节日弹窗：手机窄屏下保持整页完整铺满整屏（键盘与浮动工具条直接浮在完整页面之上，不把页面裁剪到键盘上方），
-        // 只同步顶部偏移防搜索栏被顶出屏幕，并把键盘高度写进 --fest-kb 垫高列表滚动底部以便滚到底也能避开键盘；宽屏保持居中圆角卡片
+        // 节日弹窗：手机端与桌面端统一保持居中圆角浮卡，遮罩锁死布局视口不随键盘裁切；
+        // 手机端弹键盘时仅同步 visualViewport 顶部偏移防卡片顶出屏幕，并把键盘实际遮挡高度写进 --fest-kb 垫高列表滚动底部
         const festOverlay = document.getElementById('festivalModal');
         const festSheet = document.getElementById('festSheet');
         const festBody = document.getElementById('festBody');
@@ -3864,16 +3849,16 @@
                 const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth;
                 const vh = (vv && vv.height > 0) ? vv.height : window.innerHeight;
                 const narrow = w < 560;
-                festOverlay.classList.toggle('is-compact', narrow);
+                festOverlay.classList.remove('is-compact');
                 if (narrow) {
-                    // 窄屏：整张 .fest-sheet 永远保持完整屏幕高度（绝不裁剪成 vv.height），让键盘自然浮在完整背景页之上
+                    // 窄屏：保持原本居中圆角卡片（CSS height:86%，不上下撑满也不被键盘压扁），键盘直接浮在完整卡片与遮罩之上
                     festOverlay.style.top = festOverlay.style.height = festOverlay.style.bottom = '';
-                    const fullH = Math.max(window.innerHeight, vh);
+                    festSheet.style.height = festSheet.style.maxHeight = '';
                     const offTop = (vv && vv.offsetTop > 0) ? Math.round(vv.offsetTop) : 0;
-                    const kb = (vv && vv.height > 0) ? Math.max(0, Math.round(fullH - vv.height)) : 0;
-                    festSheet.style.top = offTop + 'px';
-                    festSheet.style.height = fullH + 'px';
-                    festSheet.style.maxHeight = 'none';
+                    festSheet.style.top = offTop ? (offTop + 'px') : '';
+                    const sheetBottom = festSheet.offsetTop + festSheet.offsetHeight;
+                    const visibleBottom = offTop + vh;
+                    const kb = (vv && vv.height > 0) ? Math.max(0, Math.round(sheetBottom - visibleBottom)) : 0;
                     festSheet.style.setProperty('--fest-kb', kb + 'px');
                 } else if (vv && vv.height > 0 && vv.height < window.innerHeight - 100) {
                     // 宽屏设备仅在真正弹出软键盘（如 iPad 软键盘压缩了 visualViewport）时才抬升位置并限制最大高度，仍保持居中圆角不强撑整屏
