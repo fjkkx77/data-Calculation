@@ -114,3 +114,26 @@ test('addMonthsClamped 跨年进退位', () => {
   assert.equal(S(addMonthsClamped(P('2026-01-15'), -1)), '2025-12-15 00:00:00');
   assert.equal(S(addMonthsClamped(P('2026-01-15'), -25)), '2023-12-15 00:00:00');
 });
+
+test('小数年月按相邻整月落点折算，覆盖两个方向、月末与闰年', () => {
+  assert.equal(S(addDuration(P('2026-12-03 22:08:01'), dur({ years: 0.5 }), 1)), '2027-06-03 22:08:01');
+  assert.equal(S(addDuration(P('2026-01-31'), dur({ months: 0.5 }), 1)), '2026-02-14 00:00:00');
+  assert.equal(S(addDuration(P('2024-01-31'), dur({ months: 0.5 }), 1)), '2024-02-14 12:00:00');
+  assert.equal(S(addDuration(P('2026-01-31'), dur({ months: 1.5 }), 1)), '2026-03-15 12:00:00');
+  assert.equal(S(addDuration(P('2026-03-31'), dur({ months: 1.5 }), -1)), '2026-02-14 00:00:00');
+  assert.equal(S(addDuration(P('2026-01-31'), dur({ years: 0.1, months: 0.3 }), 1)), '2026-03-15 12:00:00');
+  assert.equal(S(addDuration(P('9999-12-01'), dur({ months: 0.5 }), 1)), '9999-12-16 12:00:00');
+  assert.equal(addDuration(P('9999-12-31 23:59:59'), dur({ months: 0.5 }), 1), null);
+});
+
+test('定长单位按小数累加，结果最后统一取整到秒', () => {
+  const base = P('2026-01-01');
+  assert.equal(S(addDuration(base, dur({ weeks: 0.5 }), 1)), '2026-01-04 12:00:00');
+  assert.equal(S(addDuration(base, dur({ days: 0.5 }), -1)), '2025-12-31 12:00:00');
+  assert.equal(S(addDuration(base, dur({ hours: 0.5 }), 1)), '2026-01-01 00:30:00');
+  assert.equal(S(addDuration(base, dur({ minutes: 0.5 }), 1)), '2026-01-01 00:00:30');
+  assert.equal(S(addDuration(base, dur({ sleepCycles: 0.5 }), 1)), '2026-01-01 00:45:00');
+  assert.equal(S(addDuration(base, dur({ seconds: 0.4 }), -1)), '2026-01-01 00:00:00');
+  assert.equal(S(addDuration(base, dur({ seconds: 0.5 }), -1)), '2025-12-31 23:59:59');
+  assert.equal(S(addDuration(base, dur({ minutes: 0.005, seconds: 0.2 }), 1)), '2026-01-01 00:00:01');
+});
