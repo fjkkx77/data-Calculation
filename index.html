@@ -216,6 +216,8 @@
         }
 
         .convert-control { display: flex; align-items: center; background-color: var(--input-bg); border-radius: 12px; width: 100%; height: 44px; overflow: hidden; transition: box-shadow 0.2s; }
+        .stepper-control input::placeholder, .convert-control input::placeholder, .wheel-input::placeholder { color: var(--text-secondary); opacity: 1; }
+
         .convert-control:focus-within { box-shadow: 0 0 0 2px var(--accent-color); }
         .convert-control input { flex: 1; width: 100%; min-width: 0; text-align: center; font-size: 18px; font-weight: 700; border: none; background: transparent; color: var(--text-main); outline: none; padding: 0 8px; font-variant-numeric: tabular-nums; }
 
@@ -808,68 +810,68 @@
         
         <div class="duration-grid">
             <div class="stepper-group">
-                <label>年</label>
+                <label for="valY">年</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('valY', -1)">−</button>
-                    <input type="number" id="valY" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="valY" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('valY', 1)">+</button>
                 </div>
             </div>
             <div class="stepper-group">
-                <label>月</label>
+                <label for="valM">月</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('valM', -1)">−</button>
-                    <input type="number" id="valM" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="valM" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('valM', 1)">+</button>
                 </div>
             </div>
             <div class="stepper-group">
-                <label>日</label>
+                <label for="valD">日</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('valD', -1)">−</button>
-                    <input type="number" id="valD" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="valD" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('valD', 1)">+</button>
                 </div>
             </div>
             <div class="stepper-group">
-                <label>时</label>
+                <label for="valh">时</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('valh', -1)">−</button>
-                    <input type="number" id="valh" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="valh" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('valh', 1)">+</button>
                 </div>
             </div>
             <div class="stepper-group">
-                <label>分</label>
+                <label for="valm">分</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('valm', -1)">−</button>
-                    <input type="number" id="valm" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="valm" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('valm', 1)">+</button>
                 </div>
             </div>
             <div class="stepper-group">
-                <label>秒</label>
+                <label for="vals">秒</label>
                 <div class="stepper-control">
                     <button class="stepper-btn" onclick="stepValue('vals', -1)">−</button>
-                    <input type="number" id="vals" value="0" min="0" oninput="calculate()">
+                    <input type="number" id="vals" placeholder="0" min="0" oninput="calculate()">
                     <button class="stepper-btn" onclick="stepValue('vals', 1)">+</button>
                 </div>
             </div>
             <div class="derived-row">
                 <div class="stepper-group">
-                    <label>周 <span class="sleep-hint">1 周 = 7 天</span></label>
+                    <label for="valW">周 <span class="sleep-hint">1 周 = 7 天</span></label>
                     <div class="stepper-control">
                         <button class="stepper-btn" onclick="stepValue('valW', -1)">−</button>
-                        <input type="number" id="valW" value="0" min="0" oninput="calculate()">
+                        <input type="number" id="valW" placeholder="0" min="0" oninput="calculate()">
                         <button class="stepper-btn" onclick="stepValue('valW', 1)">+</button>
                     </div>
                     <div class="sleep-total" id="weekTotal"></div>
                 </div>
                 <div class="stepper-group">
-                    <label>睡眠周期 <span class="sleep-hint">1 周期 = 90 分钟</span></label>
+                    <label for="valSleep">睡眠周期 <span class="sleep-hint">1 周期 = 90 分钟</span></label>
                     <div class="stepper-control">
                         <button class="stepper-btn" onclick="stepValue('valSleep', -1)">−</button>
-                        <input type="number" id="valSleep" value="0" min="0" oninput="calculate()">
+                        <input type="number" id="valSleep" placeholder="0" min="0" oninput="calculate()">
                         <button class="stepper-btn" onclick="stepValue('valSleep', 1)">+</button>
                     </div>
                     <div class="sleep-total" id="sleepTotal"></div>
@@ -1048,51 +1050,51 @@
         
         <div class="convert-grid">
             <div class="stepper-group">
-                <label>年</label>
+                <label for="convY">年</label>
                 <div class="convert-control">
-                    <input type="number" id="convY" value="0" min="0" step="any" oninput="runConversion('Y')">
+                    <input type="number" id="convY" placeholder="0" min="0" step="any" oninput="runConversion('Y')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>月</label>
+                <label for="convM">月</label>
                 <div class="convert-control">
-                    <input type="number" id="convM" value="0" min="0" step="any" oninput="runConversion('M')">
+                    <input type="number" id="convM" placeholder="0" min="0" step="any" oninput="runConversion('M')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>周</label>
+                <label for="convW">周</label>
                 <div class="convert-control">
-                    <input type="number" id="convW" value="0" min="0" step="any" oninput="runConversion('W')">
+                    <input type="number" id="convW" placeholder="0" min="0" step="any" oninput="runConversion('W')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>日</label>
+                <label for="convD">日</label>
                 <div class="convert-control">
-                    <input type="number" id="convD" value="0" min="0" step="any" oninput="runConversion('D')">
+                    <input type="number" id="convD" placeholder="0" min="0" step="any" oninput="runConversion('D')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>时</label>
+                <label for="convH">时</label>
                 <div class="convert-control">
-                    <input type="number" id="convH" value="0" min="0" step="any" oninput="runConversion('H')">
+                    <input type="number" id="convH" placeholder="0" min="0" step="any" oninput="runConversion('H')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>分</label>
+                <label for="convMin">分</label>
                 <div class="convert-control">
-                    <input type="number" id="convMin" value="0" min="0" step="any" oninput="runConversion('Min')">
+                    <input type="number" id="convMin" placeholder="0" min="0" step="any" oninput="runConversion('Min')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>秒</label>
+                <label for="convS">秒</label>
                 <div class="convert-control">
-                    <input type="number" id="convS" value="0" min="0" step="any" oninput="runConversion('S')">
+                    <input type="number" id="convS" placeholder="0" min="0" step="any" oninput="runConversion('S')">
                 </div>
             </div>
             <div class="stepper-group">
-                <label>睡眠周期 (90分)</label>
+                <label for="convCycle">睡眠周期 (90分)</label>
                 <div class="convert-control">
-                    <input type="number" id="convCycle" value="0" min="0" step="any" oninput="runConversion('Cycle')">
+                    <input type="number" id="convCycle" placeholder="0" min="0" step="any" oninput="runConversion('Cycle')">
                 </div>
             </div>
         </div>
@@ -1348,7 +1350,7 @@
     }
 
     function resetAdjustments() {
-        ADJUST_IDS.forEach(id => { document.getElementById(id).value = 0; });
+        ADJUST_IDS.forEach(id => { document.getElementById(id).value = ''; });
         calculate();
     }
 
@@ -1358,7 +1360,7 @@
         if (isNaN(val)) val = 0;
         val += delta;
         if (val < 0) val = 0;
-        input.value = val;
+        input.value = val === 0 ? '' : val;
         calculate(); 
     }
 
@@ -1582,14 +1584,13 @@
             if (unit !== sourceUnit) {
                 let converted = baseSeconds / CONV_RATES[unit];
                 let formatted = parseFloat(converted.toFixed(5)); 
-                document.getElementById('conv' + unit).value = formatted;
+                document.getElementById('conv' + unit).value = formatted === 0 ? '' : formatted;
             }
         });
     }
 
     function resetConverter() {
-        const units = ['Y', 'M', 'W', 'D', 'H', 'Min', 'S', 'Cycle'];
-        units.forEach(unit => { document.getElementById('conv' + unit).value = 0; });
+        CONV_IDS.forEach(id => { document.getElementById(id).value = ''; });
     }
 
     // ================= 模块四：公历 ⇄ 农历 =================
@@ -3305,6 +3306,7 @@
         input.className = 'wheel-input';
         input.type = 'number';
         input.inputMode = 'numeric';
+        input.placeholder = '00';
         input.min = 0;
         input.max = count - 1;
         input.hidden = true;
@@ -3351,7 +3353,7 @@
             const v = Number(row.dataset.i) % count;
             if (v !== wheel.get()) { wheel.set(v, true); return; }
             // 点中间那格手动输入：focus 必须在点击里同步调用，iOS 才弹键盘
-            input.value = pad2(v);
+            input.value = v === 0 ? '' : pad2(v);
             input.hidden = false;
             input.focus({ preventScroll: true });
             input.select();
@@ -3519,6 +3521,8 @@
     }
 
     function confirmModal() {
+        const activeInput = document.activeElement;
+        if (activeInput?.classList.contains('wheel-input')) activeInput.blur();
         dpcFinish();                    // 刚滑到下个月就点完成：先落定，取到的才是看见的那个月
         dates[currentModalTarget] = { year: viewYear, month: viewMonth, day: selectedDay,
                                       hour: modalWheels.hour.get(), minute: modalWheels.minute.get(), second: modalWheels.second.get() };
@@ -4098,7 +4102,9 @@
         } catch (err) { return false; }
         if (!state || !state.dates || !state.inputs) return false;
         ADJUST_IDS.concat(CONV_IDS).forEach(id => {
-            if (typeof state.inputs[id] === 'string') document.getElementById(id).value = state.inputs[id];
+            const value = state.inputs[id];
+            // 旧版快照会把未填写的时长存成字符 0，恢复时继续显示占位提示。
+            if (typeof value === 'string') document.getElementById(id).value = value === '0' ? '' : value;
         });
         ['base', 'diffStart', 'diffEnd'].forEach(k => { dates[k] = state.dates[k] || null; });
         document.getElementById('baseTrigger').innerHTML = formatDateTimeHtml(dates.base, '请选择时间...');
